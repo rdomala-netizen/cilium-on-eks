@@ -1,0 +1,12 @@
+Policies in shop: 
+
+frontend (shop):
+  GET  backend /get                             200
+  GET  backend /status/200                      200
+  POST backend /post                            200
+  GET  backend /headers                         200
+  GET  https://api.github.com                   200
+  GET  https://example.com                      200
+
+intruder (other namespace):
+  GET  backend /get                             200
