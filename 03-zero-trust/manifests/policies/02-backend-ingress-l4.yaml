@@ -1,0 +1,18 @@
+# Step 2 only: the backend accepts TCP 8080 from the frontend - any HTTP method, any path.
+# This is the security-group equivalent, but by identity (labels), not IP.
+# Step 3 replaces this file with 03-backend-ingress-l7.yaml.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: backend-ingress
+  namespace: shop
+spec:
+  endpointSelector:
+    matchLabels: { app: backend }
+  ingress:
+    - fromEndpoints:
+        - matchLabels: { app: frontend }
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP

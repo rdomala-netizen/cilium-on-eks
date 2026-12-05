@@ -1,0 +1,17 @@
+# Step 2 (kept for steps 3 and 4): frontend may open connections to the backend on 8080.
+# With default deny, both sides need a rule: egress here, ingress on the backend.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: frontend-egress-to-backend
+  namespace: shop
+spec:
+  endpointSelector:
+    matchLabels: { app: frontend }
+  egress:
+    - toEndpoints:
+        - matchLabels: { app: backend }
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP

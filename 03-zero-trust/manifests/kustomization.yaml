@@ -1,0 +1,18 @@
+# Chapter 3: enable one step at a time. Each step is one commit.
+#
+#   Step 0: app only (no policies)              -> everything can talk to everything
+#   Step 1: + 01-default-deny                   -> everything in shop is blocked except DNS
+#   Step 2: + 02-frontend-egress-to-backend
+#           + 02-backend-ingress-l4             -> frontend -> backend works (any path)
+#   Step 3: swap 02-backend-ingress-l4
+#           for 03-backend-ingress-l7           -> only GET /get and /status/* allowed
+#   Step 4: + 04-frontend-egress-fqdn           -> frontend may reach api.github.com only
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - app.yaml
+  # - policies/01-default-deny.yaml
+  # - policies/02-frontend-egress-to-backend.yaml
+  # - policies/02-backend-ingress-l4.yaml
+  # - policies/03-backend-ingress-l7.yaml
+  # - policies/04-frontend-egress-fqdn.yaml

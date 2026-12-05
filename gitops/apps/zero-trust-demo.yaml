@@ -1,0 +1,18 @@
+# Chapter 3 demo app and its network policies (03-zero-trust/manifests, via kustomize)
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: zero-trust-demo
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/rdomala-netizen/cilium-on-eks.git
+    targetRevision: main
+    path: 03-zero-trust/manifests
+  destination:
+    server: https://kubernetes.default.svc
+  syncPolicy:
+    automated:
+      prune: true        # removing a policy from kustomization.yaml removes it from the cluster
+      selfHeal: true

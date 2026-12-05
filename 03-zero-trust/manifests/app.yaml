@@ -1,0 +1,90 @@
+# Demo app for chapter 3:
+#   shop/frontend  - a client pod (curl) that is allowed to call the backend
+#   shop/backend   - an HTTP API (go-httpbin) on port 8080
+#   other/intruder - a client pod in another namespace that should be blocked
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: shop
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: other
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: shop
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: backend }
+  template:
+    metadata:
+      labels: { app: backend }
+    spec:
+      containers:
+        - name: httpbin
+          image: mccutchen/go-httpbin:latest
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet: { path: /status/200, port: 8080 }
+          resources:
+            requests: { cpu: 25m, memory: 32Mi }
+            limits: { memory: 64Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+  namespace: shop
+spec:
+  selector: { app: backend }
+  ports:
+    - port: 8080
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: shop
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: frontend }
+  template:
+    metadata:
+      labels: { app: frontend }
+    spec:
+      containers:
+        - name: client
+          image: curlimages/curl:latest
+          command: ["sleep", "infinity"]
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { memory: 32Mi }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: intruder
+  namespace: other
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: intruder }
+  template:
+    metadata:
+      labels: { app: intruder }
+    spec:
+      containers:
+        - name: client
+          image: curlimages/curl:latest
+          command: ["sleep", "infinity"]
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { memory: 32Mi }

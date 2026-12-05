@@ -1,0 +1,18 @@
+# Step 4: the frontend may call one external API by DNS name, and nothing else on the internet.
+# Security groups only understand IPs; this follows whatever IPs api.github.com resolves to.
+# Relies on the DNS rule in 01-default-deny.yaml (DNS must go through Cilium's DNS proxy).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: frontend-egress-fqdn
+  namespace: shop
+spec:
+  endpointSelector:
+    matchLabels: { app: frontend }
+  egress:
+    - toFQDNs:
+        - matchName: api.github.com
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP

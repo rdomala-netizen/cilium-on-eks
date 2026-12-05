@@ -6,7 +6,8 @@ A hands-on series for EKS engineers: each chapter takes something you already kn
 | --- | --- | --- | --- |
 | 0 | Lab cluster (eksctl, Bottlerocket, Cilium ENI mode) | [00-cluster](00-cluster/) | — |
 | 1 | What's in my node's kernel? | [01-node-kernel](01-node-kernel/) | _coming soon_ |
-| 2 | Cilium on EKS, managed by GitOps (Argo CD) | [02-cilium-gitops](02-cilium-gitops/) | _coming soon_ |
+| 2 | Cilium on EKS, managed by GitOps (Argo CD) | [02-cilium-gitops](02-cilium-gitops/) | _ |
+| 3 | Where's my security group? Zero-trust policies | [03-zero-trust](03-zero-trust/) | _coming soon_ |
 
 ## Quick start
 

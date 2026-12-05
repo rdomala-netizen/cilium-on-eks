@@ -1,0 +1,25 @@
+# Step 3: same peer and port as step 2, but only two HTTP calls are allowed.
+# Anything else gets an HTTP 403 from Envoy instead of a dropped connection.
+# Same metadata.name as step 2, so it replaces that policy rather than adding to it.
+# (An L4-only rule for the same port would otherwise allow every request.)
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: backend-ingress
+  namespace: shop
+spec:
+  endpointSelector:
+    matchLabels: { app: backend }
+  ingress:
+    - fromEndpoints:
+        - matchLabels: { app: frontend }
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+          rules:
+            http:
+              - method: GET
+                path: "/get"
+              - method: GET
+                path: "/status/.*"     # paths are regular expressions

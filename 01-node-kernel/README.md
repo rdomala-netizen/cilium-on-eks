@@ -33,6 +33,15 @@ Output is printed and saved to `output/<context>-<timestamp>.txt`.
 | How many Services are eBPF map entries? | "Services as eBPF map entries" |
 | How much iptables is left? | `KUBE-SVC chains` vs `CILIUM chains` |
 
+## Go deeper: follow one pod into eBPF
+
+`explore-bpf.sh` picks a running pod (or the one you name) and follows it down the stack: its interface on the node, the program attached to that interface, the maps the program uses, the program's bytecode, and the pod's policy map.
+
+```bash
+./explore-bpf.sh                      # first non-system pod it finds
+./explore-bpf.sh argocd/<pod-name>    # a specific pod
+```
+
 ## Sample output
 
-[`sample-output/cilium-eni-kpr.txt`](sample-output/cilium-eni-kpr.txt): a node on the lab cluster running Cilium 1.20 in ENI mode with kube-proxy replacement (EKS 1.36, Bottlerocket 1.70, `m7i-flex.large`).
+[`sample-output/cilium-eni-kpr.txt`](sample-output/cilium-eni-kpr.txt): a node on the lab cluster running Cilium 1.20 in ENI mode with kube-proxy replacement (EKS 1.36, Bottlerocket 1.70, `m7i-flex.large`). Account-specific identifiers are masked.
