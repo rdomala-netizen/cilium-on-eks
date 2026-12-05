@@ -26,9 +26,21 @@ hubble:
     enabled: true
   ui:
     enabled: true
+  tls:
+    auto:
+      # Generate Hubble certs with a Job, not at template time. Otherwise every
+      # Argo CD render creates new certs and Cilium never shows as Synced.
+      method: cronJob
 
+# Small lab: one operator replica is enough
 operator:
-  replicas: 2
+  replicas: 1
+  rollOutPods: true        # restart the operator when its config changes
 
+# Restart the Cilium agents when cilium-config changes, so a Git change
+# actually takes effect (otherwise Argo CD shows Synced with old config running)
+rollOutCiliumPods: true
+
+# Fair share of each node's network bandwidth between pods (EDT with eBPF)
 bandwidthManager:
   enabled: true

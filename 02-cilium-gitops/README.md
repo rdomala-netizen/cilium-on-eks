@@ -36,6 +36,20 @@ Run it again after every `../00-cluster/up.sh`, since the cluster is rebuilt fro
 | `prune: false` for Cilium | A mistake in Git should never delete parts of the CNI. |
 | `hubble.tls.auto.method: cronJob` | Otherwise the chart generates new certificates on every render, and Argo CD shows Cilium as permanently OutOfSync. |
 | `ignoreDifferences` on Cilium's cert secrets | Cilium creates and rotates these itself. |
+| `rollOutCiliumPods: true` | A config change only updates the `cilium-config` ConfigMap. Without this, Argo CD shows **Synced** while the agents keep running the old config. |
+
+## Check a values change before pushing
+
+`check-cilium-values.sh` uses [chartdelta](https://github.com/rdomala-netizen/chartdelta) to validate `00-cluster/cilium-values.yaml` offline:
+
+1. **Ignored keys:** typos or wrong nesting that Helm would silently skip
+2. **Rendered diff:** exactly which Kubernetes resources change, compared with the last commit
+
+```bash
+pip install chartdelta
+./check-cilium-values.sh                    # uncommitted changes vs HEAD
+BASE_REF=HEAD~1 ./check-cilium-values.sh    # the last commit vs the one before
+```
 
 ## Try a GitOps change
 
@@ -46,7 +60,7 @@ bandwidthManager:
   enabled: true
 ```
 
-Commit and push. Argo CD picks it up within about 3 minutes (or click **Refresh**), rolls out the Cilium agents, and you can confirm with:
+Run `./check-cilium-values.sh`, then commit and push. Argo CD picks it up within about 3 minutes (or click **Refresh**), rolls out the Cilium agents, and you can confirm with:
 
 ```bash
 kubectl -n kube-system exec ds/cilium -c cilium-agent -- cilium-dbg status | grep -i bandwidth
