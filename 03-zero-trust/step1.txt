@@ -1,0 +1,12 @@
+Policies in shop: default-deny 
+
+frontend (shop):
+  GET  backend /get                             BLOCKED
+  GET  backend /status/200                      BLOCKED
+  POST backend /post                            BLOCKED
+  GET  backend /headers                         BLOCKED
+  GET  https://api.github.com                   BLOCKED
+  GET  https://example.com                      BLOCKED
+
+intruder (other namespace):
+  GET  backend /get                             BLOCKED
