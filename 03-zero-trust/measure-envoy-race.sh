@@ -10,6 +10,13 @@
 
 set -uo pipefail
 
+if ! kubectl get --raw /readyz >/dev/null 2>&1; then
+  echo "kubectl can't reach a cluster (current context: $(kubectl config current-context 2>/dev/null || echo none))."
+  echo "Wait for ../00-cluster/up.sh to finish, or run:"
+  echo "  eksctl utils write-kubeconfig --cluster cilium-lab --region ap-southeast-2"
+  exit 1
+fi
+
 ready_times() {  # node -> Ready transition time, for pods with the given label
   kubectl -n kube-system get pod -l "$1" -o jsonpath=\
 '{range .items[*]}{.spec.nodeName}{" "}{.status.conditions[?(@.type=="Ready")].lastTransitionTime}{"\n"}{end}'

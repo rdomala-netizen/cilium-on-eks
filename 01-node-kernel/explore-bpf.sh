@@ -18,12 +18,12 @@ if [[ -n "${1:-}" ]]; then
   NS="${1%%/*}"; POD="${1##*/}"
 else
   read -r NS POD < <(kubectl get pods -A -o jsonpath=\
-'{range .items[*]}{.metadata.namespace}{" "}{.metadata.name}{" "}{.spec.hostNetwork}{" "}{.status.phase}{"\n"}{end}' \
-    | awk '$3 != "true" && $4 == "Running" && $1 != "kube-system" {print $1, $2; exit}')
+'{range .items[*]}{.metadata.namespace}{" "}{.metadata.name}{" "}{.status.phase}{" "}{.spec.hostNetwork}{"\n"}{end}' \
+    | awk '$3 == "Running" && $4 != "true" && $1 != "kube-system" {print $1, $2; exit}')
   if [[ -z "${POD:-}" ]]; then   # nothing outside kube-system yet: fall back to any pod network pod
     read -r NS POD < <(kubectl get pods -A -o jsonpath=\
-'{range .items[*]}{.metadata.namespace}{" "}{.metadata.name}{" "}{.spec.hostNetwork}{" "}{.status.phase}{"\n"}{end}' \
-      | awk '$3 != "true" && $4 == "Running" {print $1, $2; exit}')
+'{range .items[*]}{.metadata.namespace}{" "}{.metadata.name}{" "}{.status.phase}{" "}{.spec.hostNetwork}{"\n"}{end}' \
+      | awk '$3 == "Running" && $4 != "true" {print $1, $2; exit}')
   fi
 fi
 [[ -n "${POD:-}" ]] || { echo "No running pod-network pod found."; exit 1; }

@@ -18,7 +18,7 @@ spec:
           - $values/00-cluster/cilium-values.yaml
         parameters:                    # change on every rebuild, so not stored in Git
           - name: k8sServiceHost
-            value: "B3ACD2302445ED8F40DC770A8ECB64CE.gr7.ap-southeast-2.eks.amazonaws.com"
+            value: "4A968178F26272B164C39FF285C9A837.gr7.ap-southeast-2.eks.amazonaws.com"
           - name: k8sServicePort
             value: "443"
           - name: ipv4NativeRoutingCIDR
