@@ -33,6 +33,6 @@ Output is printed and saved to `output/<context>-<timestamp>.txt`.
 | How many Services are eBPF map entries? | "Services as eBPF map entries" |
 | How much iptables is left? | `KUBE-SVC chains` vs `CILIUM chains` |
 
-## Before publishing output
+## Sample output
 
-Redact AWS account IDs, node names and private IP addresses.
+[`sample-output/cilium-eni-kpr.txt`](sample-output/cilium-eni-kpr.txt): a node on the lab cluster running Cilium 1.20 in ENI mode with kube-proxy replacement (EKS 1.36, Bottlerocket 1.70, `m7i-flex.large`).
