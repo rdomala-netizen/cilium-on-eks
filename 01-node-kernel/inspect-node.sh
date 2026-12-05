@@ -76,13 +76,29 @@ if [[ -n "$CPOD" ]]; then
   echo "KUBE-SVC chains:      $(cx iptables-save | grep -c '^:KUBE-SVC')"
   echo "CILIUM chains:        $(cx iptables-save | grep -c '^:CILIUM')"
 else
-  section "Cilium"
-  echo "No Cilium agent pod on $NODE."
-  echo "For a VPC CNI + kube-proxy node, open a node shell (SSM, or 'sudo sheltie' in the"
-  echo "Bottlerocket admin container) and run:"
-  echo "  sudo iptables-save | wc -l"
-  echo "  sudo iptables-save | grep -c '^:KUBE-SVC'"
-  echo "  sudo bpftool net show        # shows the VPC CNI network policy agent's TC programs, if enabled"
+  # ---------- kube-proxy side (default EKS) ----------
+  KPOD="$(kubectl -n kube-system get pod -l k8s-app=kube-proxy \
+          --field-selector spec.nodeName="$NODE" -o name 2>/dev/null | head -1)"
+  if [[ -n "$KPOD" ]]; then
+    # kube-proxy runs in the host network namespace with the same iptables backend it writes rules with
+    kx() { kubectl -n kube-system exec "$KPOD" -- "$@" 2>/dev/null; }
+
+    section "kube-proxy mode"
+    kubectl -n kube-system get cm kube-proxy-config -o yaml 2>/dev/null \
+      | grep -E '^\s+mode:' || echo "  mode: (default: iptables)"
+
+    section "Services in the cluster"
+    echo "services: $(kubectl get svc -A --no-headers | wc -l)"
+
+    section "iptables on the node (as seen from kube-proxy's host network namespace)"
+    echo "total iptables lines:        $(kx iptables-save | wc -l)"
+    echo "KUBE-SVC chains (Services):  $(kx iptables-save | grep -c '^:KUBE-SVC')"
+    echo "KUBE-SEP chains (endpoints): $(kx iptables-save | grep -c '^:KUBE-SEP')"
+    echo "rules in KUBE-SERVICES:      $(kx iptables-save | grep -c '^-A KUBE-SERVICES')"
+  else
+    section "Datapath"
+    echo "Neither a Cilium agent nor a kube-proxy pod found on $NODE."
+  fi
 fi
 } | tee "$OUT"
 

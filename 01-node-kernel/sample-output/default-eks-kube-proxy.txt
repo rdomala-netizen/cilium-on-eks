@@ -1,0 +1,28 @@
+
+==================== Cluster and node ====================
+cluster: cilium-lab
+node:    ip-x-x-x-x.ap-southeast-2.compute.internal
+OS                                      KERNEL    INSTANCE         KUBELET
+Bottlerocket OS 1.70.0 (aws-k8s-1.36)   6.18.62   m7i-flex.large   v1.36.5-eks-577a51e
+
+==================== Networking DaemonSets in kube-system ====================
+NAME         DESIRED   CURRENT   READY   UP-TO-DATE   AVAILABLE   NODE SELECTOR   AGE   CONTAINERS                   IMAGES                                                                                                                                                                                    SELECTOR
+aws-node     2         2         2       2            2           <none>          10m   aws-node,aws-eks-nodeagent   XXXXXXXXXXXX.dkr.ecr.ap-southeast-2.amazonaws.com/amazon-k8s-cni:v1.23.3-eksbuild.2,XXXXXXXXXXXX.dkr.ecr.ap-southeast-2.amazonaws.com/amazon/aws-network-policy-agent:v1.5.0-eksbuild.2   k8s-app=aws-node
+kube-proxy   2         2         2       2            2           <none>          10m   kube-proxy                   XXXXXXXXXXXX.dkr.ecr.ap-southeast-2.amazonaws.com/eks/kube-proxy:v1.36.0-eksbuild.65                                                                                                      k8s-app=kube-proxy
+
+==================== VPC CNI (aws-node) ====================
+containers: aws-node aws-eks-nodeagent
+network policy agent args:
+["--enable-ipv6=false","--enable-network-policy=true","--enable-cloudwatch-logs=false","--enable-policy-event-logs=false","--log-file=/var/log/aws-routed-eni/network-policy-agent.log","--metrics-bind-addr=:8162","--health-probe-bind-addr=:8163","--conntrack-cache-cleanup-period=300","--conntrack-cache-table-size=524288","--log-level=debug"]
+
+==================== kube-proxy mode ====================
+    mode: "iptables"
+
+==================== Services in the cluster ====================
+services:        9
+
+==================== iptables on the node (as seen from kube-proxy's host network namespace) ====================
+total iptables lines:             157
+KUBE-SVC chains (Services):  11
+KUBE-SEP chains (endpoints): 16
+rules in KUBE-SERVICES:      12
