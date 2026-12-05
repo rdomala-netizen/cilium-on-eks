@@ -1,0 +1,8 @@
+Dec  5 23:12:55.531: shop/frontend-5f7cf8d9b5-mjhvm:33090 (ID:34027) -> shop/backend-7b8b984db4-pkwd5:8080 (ID:4551) http-request FORWARDED (HTTP/1.1 GET http://backend.shop.svc.cluster.local:8080/get)
+Dec  5 23:12:55.532: shop/frontend-5f7cf8d9b5-mjhvm:33090 (ID:34027) <- shop/backend-7b8b984db4-pkwd5:8080 (ID:4551) http-response FORWARDED (HTTP/1.1 200 1ms (GET http://backend.shop.svc.cluster.local:8080/get))
+Dec  5 23:12:55.906: shop/frontend-5f7cf8d9b5-mjhvm:58494 (ID:34027) -> shop/backend-7b8b984db4-hm7kh:8080 (ID:4551) http-request FORWARDED (HTTP/1.1 GET http://backend.shop.svc.cluster.local:8080/status/200)
+Dec  5 23:12:55.906: shop/frontend-5f7cf8d9b5-mjhvm:58494 (ID:34027) <- shop/backend-7b8b984db4-hm7kh:8080 (ID:4551) http-response FORWARDED (HTTP/1.1 200 1ms (GET http://backend.shop.svc.cluster.local:8080/status/200))
+Dec  5 23:12:56.249: shop/frontend-5f7cf8d9b5-mjhvm:50508 (ID:34027) -> shop/backend-7b8b984db4-pkwd5:8080 (ID:4551) http-request DROPPED (HTTP/1.1 POST http://backend.shop.svc.cluster.local:8080/post)
+Dec  5 23:12:56.249: shop/frontend-5f7cf8d9b5-mjhvm:50508 (ID:34027) <- shop/backend-7b8b984db4-pkwd5:8080 (ID:4551) http-response FORWARDED (HTTP/1.1 403 0ms (POST http://backend.shop.svc.cluster.local:8080/post))
+Dec  5 23:12:56.626: shop/frontend-5f7cf8d9b5-mjhvm:58506 (ID:34027) -> shop/backend-7b8b984db4-hm7kh:8080 (ID:4551) http-request DROPPED (HTTP/1.1 GET http://backend.shop.svc.cluster.local:8080/headers)
+Dec  5 23:12:56.626: shop/frontend-5f7cf8d9b5-mjhvm:58506 (ID:34027) <- shop/backend-7b8b984db4-hm7kh:8080 (ID:4551) http-response FORWARDED (HTTP/1.1 403 0ms (GET http://backend.shop.svc.cluster.local:8080/headers))

@@ -21,7 +21,7 @@ req() {  # req <namespace> <deployment> <description> <curl args...>
   printf '  %-45s %s\n' "$desc" "$code"
 }
 
-echo "Policies in shop: $(kubectl -n shop get cnp -o name 2>/dev/null | sed 's#.*/##' | tr '\n' ' ')"
+echo "Policies in shop: $(kubectl -n shop get ciliumnetworkpolicies.cilium.io -o name 2>/dev/null | sed 's#.*/##' | tr '\n' ' ')"
 echo
 echo "frontend (shop):"
 req shop frontend "GET  backend /get"              "$BACKEND/get"
