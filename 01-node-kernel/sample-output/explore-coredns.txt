@@ -1,0 +1,109 @@
+
+==================== 1. The pod ====================
+pod:    kube-system/coredns-68cccf9d5f-59z5q
+pod IP: 172.31.x.x
+
+==================== 2. Its interface on the node ====================
+route to 172.31.x.x: 172.31.x.x dev lxcf2e41fcae16d src 172.31.x.x uid 0 
+interface: lxcf2e41fcae16d
+
+==================== 3. Programs attached to lxcf2e41fcae16d ====================
+lxcf2e41fcae16d(15) tcx/ingress cil_from_container prog_id 637 link_id 30 
+lxcf2e41fcae16d(15) tcx/egress cil_to_container prog_id 646 link_id 31 
+
+Traffic *leaving* the pod enters the host on lxcf2e41fcae16d's ingress hook -> prog_id 637
+
+==================== 4. Program 637 ====================
+637: sched_cls  name cil_from_container  tag eb274d290859dc23  gpl
+	loaded_at 2026-12-05T22:40:38+0000  uid 0
+	xlated 2712B  jited 1936B  memlock 4096B  map_ids 287,285,288,289,20
+	btf_id 732
+
+==================== 5. Maps used by program 637 ====================
+287: array  name .rodata.config  flags 0x480
+285: array  name .rodata.aux  flags 0x480
+288: array  name .data.aux  flags 0x400
+289: prog_array  name cilium_calls_00  flags 0x0
+20: percpu_hash  name cilium_metrics  flags 0x1
+
+==================== 6. First 40 lines of its bytecode (with source line references) ====================
+int cil_from_container(struct __sk_buff * ctx):
+; int cil_from_container(struct __ctx_buff *ctx) [file:/var/lib/cilium/bpf/bpf_lxc.c line_num:1771 line_col:0]
+   0: (bf) r6 = r1
+; __u32 sec_label = SECLABEL; [file:/var/lib/cilium/bpf/bpf_lxc.c line_num:1774 line_col:20]
+   1: (b7) r11 = 26406258
+   2: (a7) r11 ^= -26396253
+   3: (67) r11 <<= 32
+   4: (bf) r1 = r11
+   5: (b4) w11 = -415162664
+   6: (a4) w11 ^= -1606369728
+   7: (4f) r1 |= r11
+; __u32 sec_label = SECLABEL; [file:/var/lib/cilium/bpf/bpf_lxc.c line_num:1774 line_col:20]
+   8: (61) r1 = *(u32 *)(r1 +0)
+; DEFINE_FUNC_CTX_POINTER(data_end) [file:/var/lib/cilium/bpf/include/bpf/ctx/skb.h line_num:83 line_col:1]
+   9: (63) *(u32 *)(r10 -40) = r1
+  10: (79) r3 = *(u64 *)(r6 +80)
+; DEFINE_FUNC_CTX_POINTER(data) [file:/var/lib/cilium/bpf/include/bpf/ctx/skb.h line_num:81 line_col:1]
+  11: (79) r2 = *(u64 *)(r6 +208)
+  12: (af) r1 ^= r1
+; if (data + tot_len > data_end) [file:/var/lib/cilium/bpf/lib/common.h line_num:88 line_col:11]
+  13: (bf) r4 = r2
+  14: (b7) r11 = -1186429168
+  15: (a7) r11 ^= -1186429154
+  16: (0f) r4 += r11
+  17: (af) r9 ^= r9
+  18: (af) r7 ^= r7
+; if (data + tot_len > data_end) [file:/var/lib/cilium/bpf/lib/common.h line_num:88 line_col:6]
+  19: (2d) if r4 > r3 goto pc+11
+; *proto = eth->h_proto; [file:/var/lib/cilium/bpf/lib/common.h line_num:91 line_col:16]
+  20: (71) r3 = *(u8 *)(r2 +12)
+  21: (71) r9 = *(u8 *)(r2 +13)
+  22: (64) w9 <<= 8
+  23: (4c) w9 |= w3
+  24: (b4) w11 = -1334032922
+  25: (a4) w11 ^= -1334032921
+  26: (bc) w7 = w11
+  27: (b4) w11 = -117128934
+  28: (a4) w11 ^= -117128929
+  29: (2e) if w9 > w11 goto pc+1
+  30: (af) r7 ^= r7
+
+==================== 7. Policy map for this pod (Cilium endpoint 368) ====================
+POLICY   DIRECTION   LABELS (source:key[=value])       PORT/PROTO   PROXY PORT   AUTH TYPE   BYTES   PACKETS   PREFIX   COOKIE
+Allow    Ingress     ANY                               ANY          NONE         disabled    5094    59        0        0
+Allow    Ingress     reserved:aggregate-cluster        ANY          NONE         disabled    224     2         0        0
+Allow    Ingress     reserved:aggregate-cluster-mesh   ANY          NONE         disabled    -       -         0        0
+Allow    Ingress     reserved:aggregate-world          ANY          NONE         disabled    -       -         0        0
+Allow    Ingress     reserved:aggregate-remote-node    ANY          NONE         disabled    -       -         0        0
+Allow    Egress      ANY                               ANY          NONE         disabled    98      1         0        0
+Allow    Egress      reserved:aggregate-cluster        ANY          NONE         disabled    -       -         0        0
+Allow    Egress      reserved:aggregate-cluster-mesh   ANY          NONE         disabled    -       -         0        0
+Allow    Egress      reserved:aggregate-world          ANY          NONE         disabled    10406   54        0        0
+Allow    Egress      reserved:aggregate-remote-node    ANY          NONE         disabled    -       -         0        0
+
+==================== 8. All eBPF maps on the node, by type ====================
+maps loaded: 78
+  28 array
+  13 hash
+  10 prog_array
+   8 lru_hash
+   7 lpm_trie
+   6 percpu_array
+   2 perf_event_array
+   2 hash_of_maps
+   1 percpu_hash
+   1 lru_percpu_hash
+
+==================== 9. A few of Cilium's well-known maps ====================
+19: lpm_trie  name cilium_ipcache_  flags 0x81
+20: percpu_hash  name cilium_metrics  flags 0x1
+22: hash  name cilium_lxc  flags 0x81
+26: lru_percpu_hash  name cilium_policyst  flags 0x2
+31: hash  name cilium_lb4_serv  flags 0x81
+32: hash  name cilium_lb4_back  flags 0x1
+43: lru_hash  name cilium_ct4_glob  flags 0x0
+63: lpm_trie  name cilium_policy_v  flags 0x81
+82: lpm_trie  name cilium_policy_v  flags 0x81
+95: lpm_trie  name cilium_policy_v  flags 0x81
+222: lpm_trie  name cilium_policy_v  flags 0x81
+283: lpm_trie  name cilium_policy_v  flags 0x81
