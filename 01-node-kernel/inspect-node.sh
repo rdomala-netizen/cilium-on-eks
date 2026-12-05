@@ -9,16 +9,16 @@
 set -uo pipefail
 
 NODE="${1:-$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}')}"
-CTX="$(kubectl config current-context)"
+CLUSTER="$(kubectl config view --minify -o jsonpath='{.clusters[0].name}' | cut -d. -f1 | sed 's#.*/##')"
 OUT_DIR="$(dirname "$0")/output"
-OUT="$OUT_DIR/$(echo "$CTX" | tr '/:' '__')-$(date +%Y%m%d-%H%M).txt"
+OUT="$OUT_DIR/${CLUSTER}-$(date +%Y%m%d-%H%M).txt"
 mkdir -p "$OUT_DIR"
 
 section() { printf '\n==================== %s ====================\n' "$1"; }
 
 {
 section "Cluster and node"
-echo "context: $CTX"
+echo "cluster: $CLUSTER"
 echo "node:    $NODE"
 kubectl get node "$NODE" -o custom-columns=\
 'OS:.status.nodeInfo.osImage,KERNEL:.status.nodeInfo.kernelVersion,INSTANCE:.metadata.labels.node\.kubernetes\.io/instance-type,KUBELET:.status.nodeInfo.kubeletVersion'
@@ -88,4 +88,3 @@ fi
 
 echo
 echo "Saved to $OUT"
-echo "Before publishing: redact account IDs, node names and private IPs."

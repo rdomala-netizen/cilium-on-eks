@@ -36,11 +36,3 @@ Output is printed and saved to `output/<context>-<timestamp>.txt`.
 ## Sample output
 
 [`sample-output/cilium-eni-kpr.txt`](sample-output/cilium-eni-kpr.txt): a node on the lab cluster running Cilium 1.20 in ENI mode with kube-proxy replacement (EKS 1.36, Bottlerocket 1.70, `m7i-flex.large`).
-
-## Before publishing output
-
-Raw output in `output/` is git-ignored. Redact it from the repo root, then move the result into `sample-output/`:
-
-```bash
-scripts/redact.sh 01-node-kernel/output/<file>.txt
-```
