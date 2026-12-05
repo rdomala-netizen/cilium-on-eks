@@ -1,0 +1,12 @@
+Policies in shop: backend-ingress default-deny frontend-egress-fqdn frontend-egress-to-backend 
+
+frontend (shop):
+  GET  backend /get                             200
+  GET  backend /status/200                      200
+  POST backend /post                            403
+  GET  backend /headers                         403
+  GET  https://api.github.com                   200
+  GET  https://example.com                      BLOCKED
+
+intruder (other namespace):
+  GET  backend /get                             BLOCKED
