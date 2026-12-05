@@ -1,0 +1,32 @@
+# Cilium on EKS — ENI mode, no VPC CNI, no kube-proxy.
+# up.sh adds k8sServiceHost, k8sServicePort and ipv4NativeRoutingCIDR at install time.
+# Keep this file: when Argo CD takes over Cilium later, it uses the same chart and values.
+
+# Pod IPs come from the VPC (real ENI secondary IPs), allocated by the Cilium operator
+eni:
+  enabled: true
+ipam:
+  mode: eni
+
+# No overlay: pods are routable in the VPC
+routingMode: native
+
+# eBPF replaces kube-proxy for ClusterIP / NodePort / LoadBalancer Services
+kubeProxyReplacement: true
+
+# Masquerade pod traffic leaving the VPC (default VPC subnets give pods no public IP)
+enableIPv4Masquerade: true
+bpf:
+  masquerade: true
+
+# Observability
+hubble:
+  enabled: true
+  relay:
+    enabled: true
+  ui:
+    enabled: true
+
+# Small lab: one operator replica is enough
+operator:
+  replicas: 2

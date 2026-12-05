@@ -1,0 +1,8 @@
+# Argo CD for a small lab cluster: single replicas, no SSO, UI over port-forward.
+dex:
+  enabled: false
+notifications:
+  enabled: false
+configs:
+  params:
+    server.insecure: true   # TLS is not needed behind kubectl port-forward

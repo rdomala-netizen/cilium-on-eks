@@ -1,0 +1,104 @@
+
+==================== Cluster and node ====================
+context: user@cilium-lab.ap-southeast-2.eksctl.io
+node:    ip-x-x-x-x.ap-southeast-2.compute.internal
+OS                                      KERNEL    INSTANCE         KUBELET
+Bottlerocket OS 1.70.0 (aws-k8s-1.36)   6.18.62   m7i-flex.large   v1.36.5-eks-577a51e
+
+==================== Networking DaemonSets in kube-system ====================
+NAME           DESIRED   CURRENT   READY   UP-TO-DATE   AVAILABLE   NODE SELECTOR            AGE   CONTAINERS     IMAGES                                                                                                                                                            SELECTOR
+cilium         2         2         2       2            2           kubernetes.io/os=linux   23m   cilium-agent   quay.io/cilium/cilium:v1.20.5@sha256:aa72499f075ad729947ea91b026218aceba24f1a8e4534bf36b8368c7c561526                                                             k8s-app=cilium
+cilium-envoy   2         2         2       2            2           kubernetes.io/os=linux   23m   cilium-envoy   quay.io/cilium/cilium-envoy:v1.39.6-1794557904-dee711ff0e84b106edd0abcdd71961af1b870359@sha256:bdef13043ebaa7b9dcd8e3a86be41080bb5369e017cd759a12daf89e2b8fafe7   k8s-app=cilium-envoy
+
+==================== Cilium config (key settings) ====================
+  bpf-lb-sock: "false"
+  enable-hubble: "true"
+  enable-ipv4-masquerade: "true"
+  ipam: eni
+  kube-proxy-replacement: "true"
+  routing-mode: native
+  tunnel-protocol: vxlan
+
+==================== Cilium agent status on ip-x-x-x-x.ap-southeast-2.compute.internal ====================
+KubeProxyReplacement:   True   [eth0   172.31.x.x fe80::8ff:ffff:fe78:7ed3 (Direct Routing), eth1   172.31.x.x fe80::8ff:faff:fe91:8a4b]
+Host firewall:          Disabled
+SRv6:                   Disabled
+CNI Chaining:           none
+CNI Config file:        successfully wrote CNI configuration file to /host/etc/cni/net.d/05-cilium.conflist
+--
+IPAM:                   IPv4: 1 IPAM pool(s) available, 
+Allocated addresses:
+  172.31.x.x (health)
+  172.31.x.x (kube-system/hubble-ui-78798d8bcd-vgdfr)
+  172.31.x.x (router)
+--
+Routing:                Network: Native   Host: BPF
+Attach Mode:            TCX
+Device Mode:            veth
+Masquerading:           BPF   [eth0, eth1]   172.31.x.x/16  [IPv4: Enabled, IPv6: Disabled]
+Clock Source for BPF:   ktime
+Controller Status:      29/29 healthy
+  Name                                                       Last success   Last error   Count   Message
+  cilium-health-ep                                           31s ago        never        0       no error   
+--
+Encryption:       Disabled        
+Cluster health:   2/2 reachable   (2026-12-05T04:45:05Z)   (Probe interval: 1m36.566274746s)
+Name              IP              Node                     Endpoints
+  ip-x-x-x-x.ap-southeast-2.compute.internal (localhost):
+    Host connectivity to 172.31.x.x:
+
+==================== eBPF programs attached to interfaces (bpftool net show) ====================
+xdp:
+
+tc:
+eth0(2) tcx/ingress cil_from_netdev prog_id 630 link_id 18 
+eth0(2) tcx/egress cil_to_netdev prog_id 621 link_id 19 
+cilium_net(3) tcx/ingress cil_to_host prog_id 617 link_id 17 
+cilium_host(4) tcx/ingress cil_to_host prog_id 603 link_id 15 
+cilium_host(4) tcx/egress cil_from_host prog_id 597 link_id 16 
+lxc_health(6) tcx/ingress cil_from_container prog_id 563 link_id 24 
+lxc_health(6) tcx/egress cil_to_container prog_id 577 link_id 25 
+lxcc1d73f6b62f4(8) tcx/ingress cil_from_container prog_id 581 link_id 20 
+lxcc1d73f6b62f4(8) tcx/egress cil_to_container prog_id 567 link_id 21 
+lxc6d7db43ec10a(10) tcx/ingress cil_from_container prog_id 590 link_id 22 
+lxc6d7db43ec10a(10) tcx/egress cil_to_container prog_id 587 link_id 23 
+eth1(11) tcx/ingress cil_from_netdev prog_id 642 link_id 26 
+eth1(11) tcx/egress cil_to_netdev prog_id 640 link_id 27 
+lxc232dda039438(13) tcx/ingress cil_from_container prog_id 656 link_id 28 
+lxc232dda039438(13) tcx/egress cil_to_container prog_id 658 link_id 29 
+
+flow_dissector:
+
+netfilter:
+
+
+==================== eBPF program and map counts on this node ====================
+programs loaded: 133
+maps loaded:     77
+program types:
+  79 sched_cls
+  33 cgroup_device
+   8 cgroup_sock_addr
+   6 cgroup_skb
+   4 tracing
+   3 cgroup_sock
+
+==================== Services as eBPF map entries ====================
+services (cilium-dbg service list):       12
+lb map entries (bpf lb list):             26
+sample:
+ID   Frontend                 Service Type   Backend                                
+1    10.100.x.x:80/TCP      ClusterIP      1 => 172.31.x.x:4245/TCP (active)    
+2    10.100.x.x:80/TCP      ClusterIP      1 => 172.31.x.x:8081/TCP (active)    
+3    10.100.x.x:443/TCP       ClusterIP      1 => 172.31.x.x:443/TCP (active)    
+                                             2 => 172.31.x.x:443/TCP (active)    
+4    10.100.x.x:443/TCP   ClusterIP      1 => 172.0.x.x:10443/TCP (active)     
+
+==================== Identities and endpoints ====================
+endpoints on this node: 5
+identities in cluster:  20
+
+==================== iptables on the node (as seen from the agent's host network namespace) ====================
+total iptables lines:       78
+KUBE-SVC chains:      0
+CILIUM chains:        10
