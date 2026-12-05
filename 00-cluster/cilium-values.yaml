@@ -27,6 +27,8 @@ hubble:
   ui:
     enabled: true
 
-# Small lab: one operator replica is enough
 operator:
   replicas: 2
+
+bandwidthManager:
+  enabled: true

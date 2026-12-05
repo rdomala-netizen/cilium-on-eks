@@ -1,0 +1,48 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cilium
+  namespace: argocd
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system
+  sources:
+    - repoURL: https://helm.cilium.io
+      chart: cilium
+      targetRevision: "1.20.5"
+      helm:
+        releaseName: cilium            # must match the existing release so resources are adopted, not duplicated
+        valueFiles:
+          - $values/00-cluster/cilium-values.yaml
+        parameters:                    # change on every rebuild, so not stored in Git
+          - name: k8sServiceHost
+            value: "B3ACD2302445ED8F40DC770A8ECB64CE.gr7.ap-southeast-2.eks.amazonaws.com"
+          - name: k8sServicePort
+            value: "443"
+          - name: ipv4NativeRoutingCIDR
+            value: "172.31.0.0/16"
+    - repoURL: https://github.com/rdomala-netizen/cilium-on-eks.git
+      targetRevision: main
+      ref: values
+  syncPolicy:
+    automated:
+      prune: false                     # never let a Git mistake delete parts of the CNI
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
+      - RespectIgnoreDifferences=true
+  ignoreDifferences:                   # certs Cilium generates itself
+    - kind: Secret
+      name: cilium-ca
+      namespace: kube-system
+      jsonPointers: [/data]
+    - kind: Secret
+      name: hubble-server-certs
+      namespace: kube-system
+      jsonPointers: [/data]
+    - kind: Secret
+      name: hubble-relay-client-certs
+      namespace: kube-system
+      jsonPointers: [/data]
