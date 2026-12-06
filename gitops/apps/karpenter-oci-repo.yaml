@@ -1,0 +1,13 @@
+# Tells Argo CD that public.ecr.aws/karpenter is an OCI Helm registry (public, no credentials).
+apiVersion: v1
+kind: Secret
+metadata:
+  name: repo-karpenter-oci
+  namespace: argocd
+  labels:
+    argocd.argoproj.io/secret-type: repository
+stringData:
+  name: karpenter
+  type: helm
+  url: public.ecr.aws/karpenter
+  enableOCI: "true"

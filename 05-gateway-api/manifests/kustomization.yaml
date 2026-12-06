@@ -1,0 +1,18 @@
+# Chapter 5: enable one step at a time. Each step is one commit.
+#
+#   Step 0: app only (and Gateway API turned on in Cilium - see README)
+#   Step 1: + gateway.yaml + routes/01-basic          -> AWS NLB appears; everything goes to echo-v1
+#   Step 2: swap 01-basic for 02-canary               -> 90% echo-v1, 10% echo-v2
+#   Step 3: swap 02-canary for 03-header              -> "x-canary: true" always gets echo-v2
+#   Step 4a: + routes/04-shop-route                   -> /shop reaches chapter 3's backend... and fails
+#   Step 4b: + routes/04-shop-allow-gateway           -> GET /shop/get works, POST /shop/post gets 403
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - app.yaml
+  # - gateway.yaml
+  # - routes/01-basic.yaml
+  # - routes/02-canary.yaml
+  # - routes/03-header.yaml
+  # - routes/04-shop-route.yaml
+  # - routes/04-shop-allow-gateway.yaml

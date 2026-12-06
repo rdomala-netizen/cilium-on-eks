@@ -1,0 +1,41 @@
+# Chapter 4, step 1: add these to 00-cluster/cilium-values.yaml (in a PR).
+# Merge the operator block into the existing one rather than adding a second "operator:" key.
+# Run 02-cilium-gitops/check-cilium-values.sh before merging: it flags any key the chart ignores.
+
+# Cilium agent metrics, scraped by Prometheus through a ServiceMonitor
+prometheus:
+  enabled: true
+  serviceMonitor:
+    enabled: true
+    trustCRDsExist: true          # the CRD comes from kube-prometheus-stack (gitops/apps/monitoring.yaml)
+
+operator:
+  replicas: 1
+  rollOutPods: true
+  prometheus:
+    enabled: true
+    serviceMonitor:
+      enabled: true
+
+hubble:
+  metrics:
+    enableOpenMetrics: true
+    serviceMonitor:
+      enabled: true
+      trustCRDsExist: true
+    enabled:
+      - dns
+      - drop
+      - tcp
+      - flow
+      # HTTP golden signals (requests, response codes, latency), labelled by workload.
+      # Only traffic that goes through Envoy (an L7 policy) produces these.
+      - "httpV2:labelsContext=source_namespace,source_workload,destination_namespace,destination_workload,traffic_direction;sourceContext=workload-name|reserved-identity;destinationContext=workload-name|reserved-identity"
+    dashboards:
+      enabled: true
+      namespace: monitoring
+
+# Cilium agent and operator dashboards
+dashboards:
+  enabled: true
+  namespace: monitoring

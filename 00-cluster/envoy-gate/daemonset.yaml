@@ -1,0 +1,80 @@
+# Envoy readiness gate: one pod per node.
+#   init container: waits until the node's Cilium agent and cilium-envoy pods are Ready,
+#                   then removes the cilium-on-eks/envoy-not-ready taint (gate.py)
+#   main container: pause - keeps the pod running, using no resources
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: envoy-gate
+  namespace: kube-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: envoy-gate
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["nodes"]
+    verbs: ["get", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: envoy-gate
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: envoy-gate
+subjects:
+  - kind: ServiceAccount
+    name: envoy-gate
+    namespace: kube-system
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: envoy-gate
+  namespace: kube-system
+spec:
+  selector:
+    matchLabels: { app: envoy-gate }
+  template:
+    metadata:
+      labels: { app: envoy-gate }
+    spec:
+      serviceAccountName: envoy-gate
+      priorityClassName: system-node-critical
+      tolerations:
+        # Must run on nodes that still carry the taint it removes
+        - key: cilium-on-eks/envoy-not-ready
+          operator: Exists
+      initContainers:
+        - name: wait-and-untaint
+          image: python:3.13-alpine
+          command: ["python3", "/gate/gate.py"]
+          env:
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            - name: TAINT_KEY
+              value: cilium-on-eks/envoy-not-ready
+          volumeMounts:
+            - name: gate
+              mountPath: /gate
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { memory: 64Mi }
+      containers:
+        - name: pause
+          image: registry.k8s.io/pause:3.10
+          resources:
+            requests: { cpu: 1m, memory: 4Mi }
+            limits: { memory: 8Mi }
+      volumes:
+        - name: gate
+          configMap:
+            name: envoy-gate-script

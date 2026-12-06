@@ -1,0 +1,37 @@
+# Karpenter controller, from its OCI Helm chart on public.ecr.aws.
+# targetRevision is also read by 00-cluster/karpenter-setup.sh, so the IAM policy it
+# creates always matches this controller version. Check the latest release at
+# https://github.com/aws/karpenter-provider-aws/releases and update it here only.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: karpenter
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"    # CRDs and controller before the NodePool
+spec:
+  project: default
+  source:
+    repoURL: public.ecr.aws/karpenter     # matched by the repository Secret in karpenter-oci-repo.yaml
+    chart: karpenter
+    targetRevision: "1.15.3"
+    helm:
+      releaseName: karpenter
+      valuesObject:
+        settings:
+          clusterName: cilium-lab
+          interruptionQueue: cilium-lab   # SQS queue from the CloudFormation stack
+        replicas: 1                       # one is enough for a lab; runs on the managed node group
+        controller:
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { memory: 512Mi }
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system                # must match the Pod Identity association
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

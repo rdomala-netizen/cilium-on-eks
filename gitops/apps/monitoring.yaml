@@ -1,0 +1,44 @@
+# Chapter 4: Prometheus + Grafana (kube-prometheus-stack), sized for a 2-node lab.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: monitoring
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"    # ServiceMonitor CRDs before anything that uses them
+spec:
+  project: default
+  source:
+    repoURL: https://prometheus-community.github.io/helm-charts
+    chart: kube-prometheus-stack
+    targetRevision: "*"                   # latest; pin a version once it works for you
+    helm:
+      releaseName: monitoring
+      valuesObject:
+        alertmanager:
+          enabled: false
+        grafana:
+          sidecar:
+            dashboards:
+              enabled: true
+              searchNamespace: ALL        # pick up the dashboards the Cilium chart ships as ConfigMaps
+        prometheus:
+          prometheusSpec:
+            retention: 6h
+            # Scrape every ServiceMonitor/PodMonitor in the cluster, not just this chart's
+            serviceMonitorSelectorNilUsesHelmValues: false
+            podMonitorSelectorNilUsesHelmValues: false
+            ruleSelectorNilUsesHelmValues: false
+            resources:
+              requests: { cpu: 200m, memory: 512Mi }
+              limits: { memory: 1Gi }
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true              # the chart's CRDs are too large for client-side apply

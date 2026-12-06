@@ -1,0 +1,71 @@
+# Two versions of a tiny echo app, so routing decisions are visible in the response body.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: web
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: echo-v1
+  namespace: web
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: echo, version: v1 }
+  template:
+    metadata:
+      labels: { app: echo, version: v1 }
+    spec:
+      containers:
+        - name: echo
+          image: hashicorp/http-echo:1.0
+          args: ["-text=echo-v1", "-listen=:8080"]
+          ports:
+            - containerPort: 8080
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { memory: 32Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: echo-v1
+  namespace: web
+spec:
+  selector: { app: echo, version: v1 }
+  ports:
+    - port: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: echo-v2
+  namespace: web
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: echo, version: v2 }
+  template:
+    metadata:
+      labels: { app: echo, version: v2 }
+    spec:
+      containers:
+        - name: echo
+          image: hashicorp/http-echo:1.0
+          args: ["-text=echo-v2", "-listen=:8080"]
+          ports:
+            - containerPort: 8080
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { memory: 32Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: echo-v2
+  namespace: web
+spec:
+  selector: { app: echo, version: v2 }
+  ports:
+    - port: 8080

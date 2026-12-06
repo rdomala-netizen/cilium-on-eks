@@ -1,0 +1,33 @@
+# Chapter 4: the golden-signal knobs. Change one value, commit, push.
+# The loadgen pod restarts with the new mix (the generated ConfigMap gets a new name).
+#
+#   Step 3 (throughput):  RATE 4 -> 12
+#   Step 4 (errors):      ERROR_PCT 0 -> 20
+#   Step 5 (latency):     SLOW_PCT 0 -> 10   (SLOW_SECONDS 2)
+#   Step 6 (saturation):  api replicas 2 -> 6  -> pods go Pending, Karpenter adds a node
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - app.yaml
+  - policies.yaml
+replicas:
+  - name: api
+    count: 2
+configMapGenerator:
+  - name: loadgen-config
+    namespace: signals
+    literals:
+      - TARGET=http://web:8080
+      - RATE=4
+      - ERROR_PCT=0
+      - SLOW_PCT=0
+      - SLOW_SECONDS=2
+      - POST_PCT=10
+  - name: loadgen-script
+    namespace: signals
+    files:
+      - loadgen.sh
+  - name: web-nginx-config
+    namespace: signals
+    files:
+      - default.conf=nginx.conf

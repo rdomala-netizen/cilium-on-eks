@@ -12,7 +12,7 @@ Two networking modes:
 | Observability | Hubble (relay + UI) | none |
 | Use it for | Every chapter from 2 onwards | Chapter 1 "before" numbers |
 
-Both modes: default VPC (public subnets, so **no NAT gateway**), a managed node group of **2 x Bottlerocket, on-demand `m7i-flex.large`** (free-tier eligible, for AWS Free plan accounts), 20 GiB gp3 disks, no control plane logging.
+Both modes: default VPC (public subnets, so **no NAT gateway**), a managed node group of **1 x Bottlerocket, on-demand `m7i-flex.large`** (free-tier eligible, for AWS Free plan accounts). In Cilium mode, **Karpenter** adds more nodes on demand. 20 GiB gp3 disks, no control plane logging.
 
 ## Prerequisites
 
@@ -59,15 +59,41 @@ The Cilium operator allocates ENIs using the node role (`AmazonEKS_CNI_Policy` p
 
 **Why Helm and not Argo CD here?** Argo CD needs a working pod network to run, so the CNI has to be installed before it. Once Argo CD is running, an Argo CD Application can take over the `cilium` release in `kube-system` using the same chart version and `cilium-values.yaml`.
 
+## Karpenter: nodes on demand
+
+The managed node group is a single "system" node: Karpenter itself, Argo CD and other core pods run there. Everything else lands on nodes Karpenter launches when pods are Pending, and removes about 2 minutes after they're no longer needed.
+
+| Piece | Where it comes from |
+| --- | --- |
+| Node IAM role, controller IAM policy, interruption queue | `karpenter-setup.sh` (Karpenter's CloudFormation template), run by `up.sh` |
+| Pod Identity for the controller, access entry for the node role, subnet discovery tags | `karpenter-setup.sh` |
+| Karpenter controller | Argo CD: `gitops/apps/karpenter.yaml` (OCI chart from `public.ecr.aws`) |
+| EC2NodeClass and NodePool | Argo CD: `gitops/apps/karpenter-nodepool.yaml` -> `karpenter/nodepool.yaml` |
+| Envoy readiness gate | Argo CD: `gitops/apps/envoy-gate.yaml` -> `envoy-gate/` |
+
+- **Version:** set it once, in `gitops/apps/karpenter.yaml` (`targetRevision`). `karpenter-setup.sh` reads it from there so the IAM policy always matches. If the version doesn't exist, the script prints the latest release.
+- **Free plan:** the NodePool only allows `m7i-flex.large` and `c7i-flex.large`, on-demand, up to 8 vCPUs in total.
+- **Cilium:** new nodes start with the `node.cilium.io/agent-not-ready` taint, which Cilium removes once its agent is running.
+- **Envoy readiness gate:** Cilium removes that taint as soon as the *agent* is Ready, without waiting for Envoy. So Karpenter nodes also get `cilium-on-eks/envoy-not-ready`, which the `envoy-gate` DaemonSet (`envoy-gate/`, deployed by Argo CD) removes once **both** the agent and `cilium-envoy` are Ready. Its init container does the waiting, and a `pause` container keeps the pod running. See how long each node waited with `kubectl -n kube-system logs -l app=envoy-gate -c wait-and-untaint`. The managed system node isn't gated: it boots before Argo CD exists.
+- **Teardown:** `down.sh` stops Argo CD, deletes the NodePool and EC2NodeClass (terminating Karpenter's instances), deletes the cluster, then the CloudFormation stack. Karpenter's instances aren't part of the cluster's CloudFormation, so this order matters.
+
+Watch it work:
+
+```bash
+kubectl get nodepools,nodeclaims
+kubectl get nodes -L karpenter.sh/nodepool,node.kubernetes.io/instance-type
+kubectl -n kube-system logs deploy/karpenter -f
+```
+
 ## Rough cost (ap-southeast-2, USD, check current pricing)
 
 | Item | Approx. per hour |
 | --- | --- |
 | EKS control plane (standard support) | $0.10 |
-| 2 x m7i-flex.large on-demand | ~$0.20–0.25 |
+| m7i-flex.large on-demand (per node: 1 system node + whatever Karpenter adds) | ~$0.10–0.13 each |
 | 2 x public IPv4 addresses | $0.01 |
 | Disks | < $0.01 |
-| **Total** | **~$0.30–0.37/hour** |
+| **Total, 2 nodes running** | **~$0.30–0.37/hour** |
 
 On the Free plan this comes out of your credits. A 3-hour session uses about $1 of them. Leaving the cluster running uses roughly $8–9 a day, so run `./down.sh` every time, and keep an eye on remaining credits and the plan's expiry date in the Billing console.
 

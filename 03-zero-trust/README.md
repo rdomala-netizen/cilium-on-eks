@@ -31,21 +31,28 @@ Each step is one edit to [`manifests/kustomization.yaml`](manifests/kustomizatio
 | 1 | Uncomment `01-default-deny` | Deny all in `shop`, except DNS |
 | 2 | Uncomment both `02-...` files | Identity-based L4 allow: frontend → backend:8080 |
 | 3 | Comment out `02-backend-ingress-l4`, uncomment `03-backend-ingress-l7` | L7: only `GET /get` and `GET /status/*` |
-| 4 | Uncomment `04-frontend-egress-fqdn` | Egress to `api.github.com` only, by DNS name |
 
 ### Expected results from `./test-traffic.sh`
 
 `200` = allowed, `403` = denied by an HTTP rule (Envoy answered), `BLOCKED` = dropped by an L3/L4 rule.
 
-| Request | Step 0 | Step 1 | Step 2 | Step 3 | Step 4 |
-| --- | --- | --- | --- | --- | --- |
-| frontend → `GET /get` | 200 | BLOCKED | 200 | 200 | 200 |
-| frontend → `GET /status/200` | 200 | BLOCKED | 200 | 200 | 200 |
-| frontend → `POST /post` | 200 | BLOCKED | 200 | 403 | 403 |
-| frontend → `GET /headers` | 200 | BLOCKED | 200 | 403 | 403 |
-| frontend → `api.github.com` | 200 | BLOCKED | BLOCKED | BLOCKED | 200 |
-| frontend → `example.com` | 200 | BLOCKED | BLOCKED | BLOCKED | BLOCKED |
-| intruder → `GET /get` | 200 | BLOCKED | BLOCKED | BLOCKED | BLOCKED |
+| Request | Step 0 | Step 1 | Step 2 | Step 3 |
+| --- | --- | --- | --- | --- |
+| frontend → `GET /get` | 200 | BLOCKED | 200 | 200 |
+| frontend → `GET /status/200` | 200 | BLOCKED | 200 | 200 |
+| frontend → `POST /post` | 200 | BLOCKED | 200 | 403 |
+| frontend → `GET /headers` | 200 | BLOCKED | 200 | 403 |
+| frontend → `api.github.com` | 200 | BLOCKED | BLOCKED | BLOCKED |
+| frontend → `example.com` | 200 | BLOCKED | BLOCKED | BLOCKED |
+| intruder → `GET /get` | 200 | BLOCKED | BLOCKED | BLOCKED |
+
+### Coming in chapter 6: egress by DNS name
+
+`policies/04-frontend-egress-fqdn.yaml` allows the frontend to reach `api.github.com` and nothing else on the internet, by DNS name rather than IP. It's covered in chapter 6, alongside Egress Gateway, as part of controlling traffic that leaves the cluster.
+
+## Sample output
+
+Results from a real run are in [`sample-output/`](sample-output/): the test results for each step, Hubble flows (drops, HTTP and DNS), and the Envoy timing measurements.
 
 ## Watch it in Hubble
 

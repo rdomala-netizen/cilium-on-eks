@@ -1,0 +1,18 @@
+# Chapter 5: the Gateway, demo apps and routes (05-gateway-api/manifests, via kustomize)
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: gateway-demo
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/rdomala-netizen/cilium-on-eks.git
+    targetRevision: main
+    path: 05-gateway-api/manifests
+  destination:
+    server: https://kubernetes.default.svc
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

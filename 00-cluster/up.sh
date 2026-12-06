@@ -22,8 +22,11 @@ CLUSTER_NAME="${CLUSTER_NAME:-cilium-lab}"
 AWS_REGION="${AWS_REGION:-ap-southeast-2}"
 K8S_VERSION="${K8S_VERSION:-1.36}"                        # keep on a standard-support version (extended support costs 6x)
 CILIUM_VERSION="${CILIUM_VERSION:-}"                      # empty = latest chart; pin it once you've tested one
+GATEWAY_API_VERSION="${GATEWAY_API_VERSION:-v1.6.3}"      # match gitops/apps/gateway-api-crds.yaml and your Cilium version's docs
 INSTANCE_TYPES="${INSTANCE_TYPES:-m7i-flex.large}"         # AWS Free plan: must be free-tier eligible (check with describe-instance-types)
 SPOT="${SPOT:-false}"                                     # Free plan: on-demand. On a Paid plan: SPOT=true INSTANCE_TYPES=t3.medium,t3a.medium
+NODES="${NODES:-1}"                                       # managed "system" nodes; Karpenter adds the rest on demand
+KARPENTER="${KARPENTER:-true}"                            # Cilium mode only: set up Karpenter's AWS prerequisites
 DIR="$(cd "$(dirname "$0")" && pwd)"
 CFG="$DIR/cluster.yaml"
 
@@ -132,9 +135,9 @@ managedNodeGroups:
     amiFamily: Bottlerocket          # latest Bottlerocket release for this Kubernetes version
     instanceTypes: ${TYPES_YAML}
     spot: ${SPOT}
-    desiredCapacity: 2
-    minSize: 2
-    maxSize: 2
+    desiredCapacity: ${NODES}
+    minSize: ${NODES}
+    maxSize: ${NODES}
     volumeSize: 20                   # eksctl's default is 80 GiB; 20 is plenty for a lab
     volumeType: gp3
     labels:
@@ -171,7 +174,12 @@ else
   # 2. Cilium, pointed straight at the API server (there is no kube-proxy to reach it via the Service IP)
   API_HOST="$(aws eks describe-cluster --name "$CLUSTER_NAME" --region "$AWS_REGION" \
     --query 'cluster.endpoint' --output text | sed 's#^https://##')"
-  echo "Step 2/4: installing Cilium (API server: $API_HOST)..."
+  # Gateway API CRDs must exist before Cilium starts, or Cilium's Gateway API
+  # support stays off until the operator restarts. Argo CD manages the same
+  # CRDs later (gitops/apps/gateway-api-crds.yaml): keep the versions in step.
+  echo "Step 2/4: installing Gateway API CRDs ($GATEWAY_API_VERSION) and Cilium (API server: $API_HOST)..."
+  kubectl apply --server-side -f \
+    "https://github.com/kubernetes-sigs/gateway-api/releases/download/${GATEWAY_API_VERSION}/standard-install.yaml"
   helm repo add cilium https://helm.cilium.io >/dev/null 2>&1 || true
   helm repo update cilium >/dev/null
   VERSION_FLAG=""
@@ -193,6 +201,13 @@ else
   echo "Step 4/4: adding CoreDNS..."
   eksctl create addon --cluster "$CLUSTER_NAME" --region "$AWS_REGION" --name coredns
   kubectl -n kube-system rollout status deploy/coredns --timeout=5m || true
+
+  # 5. Karpenter's AWS side (IAM, interruption queue, Pod Identity, discovery tags).
+  #    Karpenter itself, the EC2NodeClass and the NodePool are installed by Argo CD.
+  if [[ "$KARPENTER" == "true" ]]; then
+    echo "Step 5: Karpenter prerequisites..."
+    CLUSTER_NAME="$CLUSTER_NAME" AWS_REGION="$AWS_REGION" "$DIR/karpenter-setup.sh"
+  fi
 fi
 
 date -u +%Y-%m-%dT%H:%M:%SZ > "$DIR/.started_at"

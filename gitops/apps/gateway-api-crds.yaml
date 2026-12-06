@@ -1,0 +1,24 @@
+# Chapter 5: Gateway API CRDs (standard channel), straight from the upstream repo.
+# Keep targetRevision in step with GATEWAY_API_VERSION in 00-cluster/up.sh, and check
+# the Gateway API version your Cilium release supports in the Cilium docs.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: gateway-api-crds
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"   # CRDs before anything that uses them
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/kubernetes-sigs/gateway-api.git
+    targetRevision: v1.6.3
+    path: config/crd/standard
+  destination:
+    server: https://kubernetes.default.svc
+  syncPolicy:
+    automated:
+      prune: false          # never delete CRDs automatically: that deletes every object of that kind
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true   # CRDs are too large for client-side apply annotations

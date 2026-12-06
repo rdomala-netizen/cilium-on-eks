@@ -1,0 +1,21 @@
+# One Gateway. Cilium turns it into a LoadBalancer Service (cilium-gateway-web) and
+# programs Envoy on every node. On EKS, the Service is turned into an AWS load balancer:
+# the annotations below are copied onto that Service and ask for an internet-facing NLB.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: web
+  namespace: web
+spec:
+  gatewayClassName: cilium
+  infrastructure:
+    annotations:
+      service.beta.kubernetes.io/aws-load-balancer-type: nlb
+      service.beta.kubernetes.io/aws-load-balancer-scheme: internet-facing
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      allowedRoutes:
+        namespaces:
+          from: All        # step 4 attaches a route from the shop namespace

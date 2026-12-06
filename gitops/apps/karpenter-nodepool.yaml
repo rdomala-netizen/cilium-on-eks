@@ -1,0 +1,26 @@
+# Karpenter's EC2NodeClass and NodePool (00-cluster/karpenter/).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: karpenter-nodepool
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/rdomala-netizen/cilium-on-eks.git
+    targetRevision: main
+    path: 00-cluster/karpenter
+  destination:
+    server: https://kubernetes.default.svc
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - SkipDryRunOnMissingResource=true   # the Karpenter CRDs may not exist yet on the first attempt
+    retry:
+      limit: 10
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m

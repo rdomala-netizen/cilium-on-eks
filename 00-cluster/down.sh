@@ -19,7 +19,18 @@ if [[ -f "$DIR/.started_at" ]]; then
   echo "Cluster was created at $(cat "$DIR/.started_at") (UTC)."
 fi
 
-# 1. Delete LoadBalancer Services first, so AWS load balancers don't outlive the cluster
+# 1. Karpenter nodes first: eksctl doesn't know about them, so they would keep running
+#    (and costing money) after the cluster is gone. Stop Argo CD so it can't recreate them.
+if kubectl get ns >/dev/null 2>&1 && kubectl get crd nodepools.karpenter.sh >/dev/null 2>&1; then
+  echo "Stopping Argo CD's application controller..."
+  kubectl -n argocd scale statefulset argocd-application-controller --replicas=0 >/dev/null 2>&1 || true
+  echo "Deleting Karpenter NodePools and EC2NodeClasses (terminates Karpenter's instances)..."
+  kubectl delete nodepools.karpenter.sh --all --wait=true --timeout=5m || true
+  kubectl delete ec2nodeclasses.karpenter.k8s.aws --all --wait=true --timeout=5m || true
+  kubectl wait --for=delete nodes -l karpenter.sh/nodepool --timeout=5m >/dev/null 2>&1 || true
+fi
+
+# 2. Delete LoadBalancer Services, so AWS load balancers don't outlive the cluster
 if kubectl get ns >/dev/null 2>&1; then
   echo "Deleting any LoadBalancer Services..."
   kubectl get svc -A \
@@ -29,11 +40,18 @@ if kubectl get ns >/dev/null 2>&1; then
     done
 fi
 
-# 2. Delete the cluster (skip PDB-respecting drains: it's a throwaway lab)
+# 3. Delete the cluster (skip PDB-respecting drains: it's a throwaway lab)
 eksctl delete cluster --name "$CLUSTER_NAME" --region "$AWS_REGION" \
   --wait --disable-nodegroup-eviction
 
-# 3. Leftover check
+# 4. Karpenter's CloudFormation stack (node role, controller policy, interruption queue)
+if aws cloudformation describe-stacks --region "$AWS_REGION" --stack-name "Karpenter-${CLUSTER_NAME}" >/dev/null 2>&1; then
+  echo "Deleting CloudFormation stack Karpenter-${CLUSTER_NAME}..."
+  aws cloudformation delete-stack --region "$AWS_REGION" --stack-name "Karpenter-${CLUSTER_NAME}"
+  aws cloudformation wait stack-delete-complete --region "$AWS_REGION" --stack-name "Karpenter-${CLUSTER_NAME}" || true
+fi
+
+# 5. Leftover check
 echo
 echo "Checking for leftovers..."
 
@@ -56,6 +74,19 @@ ENIS="$(aws ec2 describe-network-interfaces --region "$AWS_REGION" \
   --query 'NetworkInterfaces[].NetworkInterfaceId' --output text)"
 [[ -n "$ENIS" ]] && echo "  Unattached Cilium ENIs still present: $ENIS (delete with: aws ec2 delete-network-interface --network-interface-id <id>)" \
                  || echo "  No leftover Cilium ENIs."
+
+KINST="$(aws ec2 describe-instances --region "$AWS_REGION" \
+  --filters Name=tag-key,Values=karpenter.sh/nodepool "Name=tag:kubernetes.io/cluster/${CLUSTER_NAME},Values=owned" \
+            Name=instance-state-name,Values=pending,running,stopping,stopped \
+  --query 'Reservations[].Instances[].InstanceId' --output text)"
+[[ -n "$KINST" ]] && echo "  Karpenter instances still running: $KINST (terminate with: aws ec2 terminate-instances --instance-ids $KINST)" \
+                  || echo "  No leftover Karpenter instances."
+
+KLT="$(aws ec2 describe-launch-templates --region "$AWS_REGION" \
+  --filters "Name=tag:karpenter.k8s.aws/cluster,Values=${CLUSTER_NAME}" \
+  --query 'LaunchTemplates[].LaunchTemplateName' --output text)"
+[[ -n "$KLT" ]] && echo "  Karpenter launch templates still present: $KLT" \
+                || echo "  No leftover Karpenter launch templates."
 
 rm -f "$DIR/.started_at"
 echo "Done."

@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Chapter 5: send requests through the Gateway's AWS load balancer and show where they went.
+# Read-only. Run from your laptop: this is real internet traffic through the NLB.
+#
+# Usage:  ./test-gateway.sh            # 100 requests for the split
+#         N=200 ./test-gateway.sh
+
+set -uo pipefail
+N="${N:-100}"
+
+ADDR="$(kubectl -n web get gateway web -o jsonpath='{.status.addresses[0].value}' 2>/dev/null)"
+if [[ -z "$ADDR" ]]; then
+  echo "The Gateway has no address yet. Check: kubectl -n web get gateway web"
+  exit 1
+fi
+echo "Gateway address: $ADDR"
+
+# A new NLB takes a few minutes before its DNS name resolves and targets are healthy
+for _ in $(seq 1 30); do
+  curl -s -o /dev/null --max-time 3 "http://$ADDR/" && break
+  echo "  waiting for the load balancer to answer..."; sleep 10
+done
+
+code() { curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$@"; }
+
+echo
+echo "Single request:            $(curl -s --max-time 5 "http://$ADDR/")"
+echo
+echo "Split over $N requests (no header):"
+for _ in $(seq 1 "$N"); do curl -s --max-time 5 "http://$ADDR/"; echo; done \
+  | grep -v '^$' | sort | uniq -c | sed 's/^/  /'
+echo
+echo "20 requests with x-canary: true:"
+for _ in $(seq 1 20); do curl -s --max-time 5 -H 'x-canary: true' "http://$ADDR/"; echo; done \
+  | grep -v '^$' | sort | uniq -c | sed 's/^/  /'
+echo
+echo "Chapter 3 backend through the Gateway:"
+printf '  %-28s %s\n' "GET  /shop/get"         "$(code "http://$ADDR/shop/get")"
+printf '  %-28s %s\n' "GET  /shop/status/200"  "$(code "http://$ADDR/shop/status/200")"
+printf '  %-28s %s\n' "POST /shop/post"        "$(code -X POST "http://$ADDR/shop/post")"

@@ -1,0 +1,21 @@
+# Envoy readiness gate (00-cluster/envoy-gate/): keeps Karpenter nodes tainted until
+# both the Cilium agent and cilium-envoy are Ready. See the NodePool's startupTaints.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: envoy-gate
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"    # in place before Karpenter launches tainted nodes
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/rdomala-netizen/cilium-on-eks.git
+    targetRevision: main
+    path: 00-cluster/envoy-gate
+  destination:
+    server: https://kubernetes.default.svc
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

@@ -1,0 +1,27 @@
+# Step 4a: expose chapter 3's backend at /shop through the same Gateway.
+# The route lives in the shop namespace (next to the Service it points at), so no
+# ReferenceGrant is needed; the Gateway's listener allows routes from all namespaces.
+# /shop/get is rewritten to /get before it reaches the backend.
+#
+# Expect this to FAIL at first: chapter 3's default deny doesn't let the Gateway in.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: shop-api
+  namespace: shop
+spec:
+  parentRefs:
+    - name: web
+      namespace: web
+  rules:
+    - matches:
+        - path: { type: PathPrefix, value: /shop }
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path:
+              type: ReplacePrefixMatch
+              replacePrefixMatch: /
+      backendRefs:
+        - name: backend
+          port: 8080

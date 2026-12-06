@@ -1,0 +1,24 @@
+# Step 4b: let traffic from the Gateway reach the backend - with the same HTTP rules
+# as the frontend. Gateway traffic is proxied by Envoy and carries Cilium's reserved
+# "ingress" identity, so the rule is by entity rather than by pod labels.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: backend-allow-gateway
+  namespace: shop
+spec:
+  endpointSelector:
+    matchLabels: { app: backend }
+  ingress:
+    - fromEntities:
+        - ingress
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+          rules:
+            http:
+              - method: GET
+                path: "/get"
+              - method: GET
+                path: "/status/.*"
