@@ -56,6 +56,8 @@ operator:
     enabled: true
     serviceMonitor:
       enabled: true
+envoy:
+  httpRetryCount: 0
 
 # Restart the Cilium agents when cilium-config changes, so a Git change
 # actually takes effect (otherwise Argo CD shows Synced with old config running)
