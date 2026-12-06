@@ -12,7 +12,7 @@ ipam:
 routingMode: native
 
 # eBPF replaces kube-proxy for ClusterIP / NodePort / LoadBalancer Services
-kubeProxyReplacement: true
+kubeProxyReplacement: "true"
 
 # Masquerade pod traffic leaving the VPC (default VPC subnets give pods no public IP)
 enableIPv4Masquerade: true
@@ -31,11 +31,31 @@ hubble:
       # Generate Hubble certs with a Job, not at template time. Otherwise every
       # Argo CD render creates new certs and Cilium never shows as Synced.
       method: cronJob
+  # Chapter 4: Hubble metrics for Prometheus
+  metrics:
+    enableOpenMetrics: true
+    serviceMonitor:
+      enabled: true
+    enabled:
+      - dns
+      - drop
+      - tcp
+      - flow
+      # HTTP golden signals (requests, response codes, latency), labelled by workload.
+      # Only traffic that goes through Envoy (an L7 policy) produces these.
+      - "httpV2:labelsContext=source_namespace,source_workload,destination_namespace,destination_workload,traffic_direction;sourceContext=workload-name|reserved-identity;destinationContext=workload-name|reserved-identity"
+    dashboards:
+      enabled: true
+      namespace: monitoring
 
 # Small lab: one operator replica is enough
 operator:
   replicas: 1
   rollOutPods: true        # restart the operator when its config changes
+  prometheus:
+    enabled: true
+    serviceMonitor:
+      enabled: true
 
 # Restart the Cilium agents when cilium-config changes, so a Git change
 # actually takes effect (otherwise Argo CD shows Synced with old config running)
@@ -44,3 +64,15 @@ rollOutCiliumPods: true
 # Fair share of each node's network bandwidth between pods (EDT with eBPF)
 bandwidthManager:
   enabled: true
+
+# Chapter 4: Cilium agent metrics, scraped by Prometheus through a ServiceMonitor
+prometheus:
+  enabled: true
+  serviceMonitor:
+    enabled: true
+    trustCRDsExist: true
+
+# Cilium agent and operator dashboards, picked up by the Grafana sidecar
+dashboards:
+  enabled: true
+  namespace: monitoring
