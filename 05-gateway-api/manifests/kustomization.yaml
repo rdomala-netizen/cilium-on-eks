@@ -14,5 +14,5 @@ resources:
   # - routes/01-basic.yaml
   # - routes/02-canary.yaml
   - routes/03-header.yaml
-  # - routes/04-shop-route.yaml
+  - routes/04-shop-route.yaml
   # - routes/04-shop-allow-gateway.yaml

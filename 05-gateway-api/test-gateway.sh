@@ -25,9 +25,11 @@ for _ in $(seq 1 30); do
 done
 
 echo
-SINGLE="$(curl -s --max-time 5 -w ' (HTTP %{http_code})' "http://$ADDR/")"
-echo "Single request:            $SINGLE"
-if [[ "$SINGLE" == *"(HTTP 404)"* ]]; then
+RESP="$(curl -s --max-time 5 -w '\n%{http_code}' "http://$ADDR/")"
+SINGLE_CODE="${RESP##*$'\n'}"
+SINGLE_BODY="$(printf '%s' "${RESP%$'\n'*}" | tr -d '\n')"
+echo "Single request:            ${SINGLE_BODY:-<empty body>} (HTTP $SINGLE_CODE)"
+if [[ "$SINGLE_CODE" == "404" ]]; then
   echo "  404 with an empty body is Envoy itself: the Gateway works but no HTTPRoute matches."
   echo "  Check: kubectl -n web get httproute; and the listener's attachedRoutes on the Gateway."
 fi
