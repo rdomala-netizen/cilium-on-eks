@@ -1,0 +1,27 @@
+# Chapter 5: the ClusterSecretStore (AWS Secrets Manager) and the ExternalSecret that
+# creates the newrelic-license Secret for nri-bundle (05-gateway-api/newrelic/).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: newrelic-license
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/rdomala-netizen/cilium-on-eks.git
+    targetRevision: main
+    path: 05-gateway-api/newrelic
+  destination:
+    server: https://kubernetes.default.svc
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - SkipDryRunOnMissingResource=true  # ESO's CRDs may not exist yet on the first attempt
+    retry:
+      limit: 10
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m

@@ -30,8 +30,13 @@ if kubectl get ns >/dev/null 2>&1 && kubectl get crd nodepools.karpenter.sh >/de
   kubectl wait --for=delete nodes -l karpenter.sh/nodepool --timeout=5m >/dev/null 2>&1 || true
 fi
 
-# 2. Delete LoadBalancer Services, so AWS load balancers don't outlive the cluster
+# 2. Delete LoadBalancer Services, so AWS load balancers don't outlive the cluster.
+#    Gateways first: the Cilium operator would otherwise recreate their Services (and NLBs).
 if kubectl get ns >/dev/null 2>&1; then
+  if kubectl get crd gateways.gateway.networking.k8s.io >/dev/null 2>&1; then
+    echo "Deleting Gateways..."
+    kubectl delete gateways.gateway.networking.k8s.io --all -A --wait=true --timeout=5m || true
+  fi
   echo "Deleting any LoadBalancer Services..."
   kubectl get svc -A \
     -o jsonpath='{range .items[?(@.spec.type=="LoadBalancer")]}{.metadata.namespace}{" "}{.metadata.name}{"\n"}{end}' \
@@ -51,7 +56,17 @@ if aws cloudformation describe-stacks --region "$AWS_REGION" --stack-name "Karpe
   aws cloudformation wait stack-delete-complete --region "$AWS_REGION" --stack-name "Karpenter-${CLUSTER_NAME}" || true
 fi
 
-# 5. Leftover check
+# 5. ESO's IAM policy (eksctl removed the Pod Identity role with the cluster).
+#    The Secrets Manager secret is kept on purpose: it is reused by the next cluster.
+ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
+ESO_POLICY_ARN="arn:aws:iam::${ACCOUNT_ID}:policy/ESOSecretsRead-${CLUSTER_NAME}"
+if aws iam get-policy --policy-arn "$ESO_POLICY_ARN" >/dev/null 2>&1; then
+  echo "Deleting IAM policy ESOSecretsRead-${CLUSTER_NAME}..."
+  aws iam delete-policy --policy-arn "$ESO_POLICY_ARN" \
+    || echo "  Couldn't delete it (still attached?). Check: aws iam list-entities-for-policy --policy-arn $ESO_POLICY_ARN"
+fi
+
+# 6. Leftover check
 echo
 echo "Checking for leftovers..."
 

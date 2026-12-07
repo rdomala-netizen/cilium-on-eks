@@ -236,6 +236,11 @@ else
   if [[ "$KARPENTER" == "true" ]]; then
     echo "Step 5: Karpenter prerequisites..."
     CLUSTER_NAME="$CLUSTER_NAME" AWS_REGION="$AWS_REGION" "$DIR/karpenter-setup.sh"
+
+    # 6. External Secrets Operator's AWS side (IAM policy + Pod Identity), chapter 5.
+    #    ESO itself, the ClusterSecretStore and the ExternalSecret are installed by Argo CD.
+    echo "Step 6: External Secrets prerequisites..."
+    CLUSTER_NAME="$CLUSTER_NAME" AWS_REGION="$AWS_REGION" "$DIR/eso-setup.sh"
   fi
 fi
 

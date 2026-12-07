@@ -47,6 +47,18 @@ hubble:
     dashboards:
       enabled: true
       namespace: monitoring
+    # Chapter 5: let New Relic's Prometheus agent scrape the hubble-metrics Service too.
+    # Its 'newrelic' job keeps any target annotated newrelic.io/scrape: "true"; the port
+    # annotation points it at the metrics port (the chart adds no prometheus.io/* annotations
+    # while the ServiceMonitor is enabled).
+    serviceAnnotations:
+      newrelic.io/scrape: "true"
+      prometheus.io/port: "9965"
+
+# Chapter 5: Cilium implements the Gateway API (GatewayClass "cilium"); cilium-envoy routes.
+# The Gateway API CRDs must exist before the operator starts (up.sh installs them first).
+gatewayAPI:
+  enabled: true
 
 # Small lab: one operator replica is enough
 operator:
