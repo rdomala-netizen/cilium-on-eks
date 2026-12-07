@@ -1,0 +1,443 @@
+{
+  "name": "Hubble HTTP golden signals (Cilium Gateway)",
+  "description": "Traffic, errors, latency and saturation from Hubble's httpV2 metrics, by destination pod.",
+  "permissions": "PUBLIC_READ_WRITE",
+  "pages": [
+    {
+      "name": "Golden signals",
+      "description": null,
+      "widgets": [
+        {
+          "title": "Request rate (req/s)",
+          "layout": {
+            "column": 1,
+            "row": 1,
+            "width": 3,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [0],
+                "query": "FROM Metric SELECT rate(sum(hubble_http_requests_total), 1 second) AS 'req/s' WHERE metricName = 'hubble_http_requests_total' AND destination_namespace IN ({{namespace}}) AND destination_pod IS NOT NULL"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            },
+            "legend": {
+              "enabled": true
+            },
+            "facet": {
+              "showOtherSeries": false
+            }
+          }
+        },
+        {
+          "title": "Success rate (non-5xx, %)",
+          "layout": {
+            "column": 4,
+            "row": 1,
+            "width": 3,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [0],
+                "query": "FROM Metric SELECT filter(sum(hubble_http_requests_total), WHERE status NOT LIKE '5%') * 100 / sum(hubble_http_requests_total) AS 'success %' WHERE metricName = 'hubble_http_requests_total' AND destination_namespace IN ({{namespace}}) AND destination_pod IS NOT NULL"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            },
+            "legend": {
+              "enabled": true
+            },
+            "facet": {
+              "showOtherSeries": false
+            }
+          }
+        },
+        {
+          "title": "Error rate (5xx, %)",
+          "layout": {
+            "column": 7,
+            "row": 1,
+            "width": 3,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [0],
+                "query": "FROM Metric SELECT filter(sum(hubble_http_requests_total), WHERE status LIKE '5%') * 100 / sum(hubble_http_requests_total) AS 'error %' WHERE metricName = 'hubble_http_requests_total' AND destination_namespace IN ({{namespace}}) AND destination_pod IS NOT NULL"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            },
+            "legend": {
+              "enabled": true
+            },
+            "facet": {
+              "showOtherSeries": false
+            }
+          }
+        },
+        {
+          "title": "Latency p95 (seconds)",
+          "layout": {
+            "column": 10,
+            "row": 1,
+            "width": 3,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.billboard"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [0],
+                "query": "FROM Metric SELECT bucketPercentile(hubble_http_request_duration_seconds_bucket, 95) WHERE destination_namespace IN ({{namespace}}) AND destination_pod IS NOT NULL"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            },
+            "legend": {
+              "enabled": true
+            },
+            "facet": {
+              "showOtherSeries": false
+            }
+          }
+        },
+        {
+          "title": "Traffic: requests/s by destination pod",
+          "layout": {
+            "column": 1,
+            "row": 4,
+            "width": 6,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [0],
+                "query": "FROM Metric SELECT rate(sum(hubble_http_requests_total), 1 second) WHERE metricName = 'hubble_http_requests_total' AND destination_namespace IN ({{namespace}}) AND destination_pod IS NOT NULL FACET destination_pod TIMESERIES 1 minute"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            },
+            "legend": {
+              "enabled": true
+            },
+            "facet": {
+              "showOtherSeries": false
+            }
+          }
+        },
+        {
+          "title": "Errors: success rate % by destination pod",
+          "layout": {
+            "column": 7,
+            "row": 4,
+            "width": 6,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [0],
+                "query": "FROM Metric SELECT filter(sum(hubble_http_requests_total), WHERE status NOT LIKE '5%') * 100 / sum(hubble_http_requests_total) AS 'success %' WHERE metricName = 'hubble_http_requests_total' AND destination_namespace IN ({{namespace}}) AND destination_pod IS NOT NULL FACET destination_pod TIMESERIES 1 minute"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            },
+            "legend": {
+              "enabled": true
+            },
+            "facet": {
+              "showOtherSeries": false
+            }
+          }
+        },
+        {
+          "title": "Latency: p50 / p95 / p99 (seconds)",
+          "layout": {
+            "column": 1,
+            "row": 7,
+            "width": 6,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [0],
+                "query": "FROM Metric SELECT bucketPercentile(hubble_http_request_duration_seconds_bucket, 50, 95, 99) WHERE destination_namespace IN ({{namespace}}) AND destination_pod IS NOT NULL TIMESERIES 1 minute"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            },
+            "legend": {
+              "enabled": true
+            },
+            "facet": {
+              "showOtherSeries": false
+            }
+          }
+        },
+        {
+          "title": "Responses by status code (req/s)",
+          "layout": {
+            "column": 7,
+            "row": 7,
+            "width": 6,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.area"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [0],
+                "query": "FROM Metric SELECT rate(sum(hubble_http_requests_total), 1 second) WHERE metricName = 'hubble_http_requests_total' AND destination_namespace IN ({{namespace}}) AND destination_pod IS NOT NULL FACET status TIMESERIES 1 minute"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            },
+            "legend": {
+              "enabled": true
+            },
+            "facet": {
+              "showOtherSeries": false
+            }
+          }
+        },
+        {
+          "title": "By destination: requests, success %, p95",
+          "layout": {
+            "column": 1,
+            "row": 10,
+            "width": 6,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.table"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [0],
+                "query": "FROM Metric SELECT sum(hubble_http_requests_total) AS 'requests', filter(sum(hubble_http_requests_total), WHERE status NOT LIKE '5%') * 100 / sum(hubble_http_requests_total) AS 'success %' WHERE metricName = 'hubble_http_requests_total' AND destination_namespace IN ({{namespace}}) AND destination_pod IS NOT NULL FACET destination_namespace, destination_pod"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            },
+            "legend": {
+              "enabled": true
+            },
+            "facet": {
+              "showOtherSeries": false
+            }
+          }
+        },
+        {
+          "title": "By source and status (Gateway traffic has no source workload)",
+          "layout": {
+            "column": 7,
+            "row": 10,
+            "width": 6,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.table"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [0],
+                "query": "FROM Metric SELECT sum(hubble_http_requests_total) AS 'requests' WHERE metricName = 'hubble_http_requests_total' AND destination_namespace IN ({{namespace}}) FACET source_namespace, source_workload, status"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            },
+            "legend": {
+              "enabled": true
+            },
+            "facet": {
+              "showOtherSeries": false
+            }
+          }
+        },
+        {
+          "title": "Saturation: cilium-envoy CPU (cores) by node",
+          "layout": {
+            "column": 1,
+            "row": 13,
+            "width": 4,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [0],
+                "query": "FROM K8sContainerSample SELECT average(cpuUsedCores) WHERE containerName = 'cilium-envoy' FACET nodeName TIMESERIES 1 minute"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            },
+            "legend": {
+              "enabled": true
+            },
+            "facet": {
+              "showOtherSeries": false
+            }
+          }
+        },
+        {
+          "title": "Saturation: backend pods CPU (cores)",
+          "layout": {
+            "column": 5,
+            "row": 13,
+            "width": 4,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.line"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [0],
+                "query": "FROM K8sContainerSample SELECT average(cpuUsedCores) WHERE namespaceName IN ({{namespace}}) FACET podName TIMESERIES 1 minute"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            },
+            "legend": {
+              "enabled": true
+            },
+            "facet": {
+              "showOtherSeries": false
+            }
+          }
+        },
+        {
+          "title": "Envoy's own replies (no backend pod: e.g. 404 no route)",
+          "layout": {
+            "column": 9,
+            "row": 13,
+            "width": 4,
+            "height": 3
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.table"
+          },
+          "rawConfiguration": {
+            "nrqlQueries": [
+              {
+                "accountIds": [0],
+                "query": "FROM Metric SELECT sum(hubble_http_requests_total) AS 'requests' WHERE metricName = 'hubble_http_requests_total' AND destination_pod IS NULL AND destination_namespace IS NULL FACET status"
+              }
+            ],
+            "platformOptions": {
+              "ignoreTimeRange": false
+            },
+            "legend": {
+              "enabled": true
+            },
+            "facet": {
+              "showOtherSeries": false
+            }
+          }
+        },
+        {
+          "title": "How to read this dashboard",
+          "layout": {
+            "column": 1,
+            "row": 16,
+            "width": 12,
+            "height": 4
+          },
+          "linkedEntityGuids": null,
+          "visualization": {
+            "id": "viz.markdown"
+          },
+          "rawConfiguration": {
+            "text": "Adapted from Cilium's Grafana dashboard *Hubble L7 HTTP Metrics by Workload*, for the Hubble metrics New Relic's Prometheus agent scrapes.\n\n- **Grouped by `destination_pod`, not `destination_workload`.** Hubble only fills in workload names for pods on its own node, so traffic that crosses nodes (or comes through the Gateway) has an empty workload. The pod name is always there. Needs `destination_pod` in the httpV2 `labelsContext`.\n- **Gateway traffic has no source workload**: its source is Cilium's reserved `ingress` identity.\n- **Latency is only as precise as the histogram buckets.** Hubble's smallest bucket is 5 ms, so anything faster shows as about 4.75 ms at p95.\n- **Counters in New Relic are per-scrape changes.** A brand-new series (a new pod) loses its first scrape, so a fresh pod's first requests are not counted.\n- Charts use 1-minute buckets: smaller buckets than the 30 s scrape interval give a false sawtooth.\n- Envoy's own replies (no route, no backend) have no destination pod; they are shown separately, bottom right."
+          }
+        }
+      ]
+    }
+  ],
+  "variables": [
+    {
+      "name": "namespace",
+      "title": "Destination namespace",
+      "type": "NRQL",
+      "isMultiSelection": true,
+      "replacementStrategy": "STRING",
+      "items": null,
+      "defaultValues": [
+        {
+          "value": {
+            "string": "web"
+          }
+        }
+      ],
+      "nrqlQuery": {
+        "accountIds": [0],
+        "query": "FROM Metric SELECT uniques(destination_namespace) WHERE metricName = 'hubble_http_requests_total' SINCE 1 week ago"
+      },
+      "options": {
+        "ignoreTimeRange": true
+      }
+    }
+  ]
+}
