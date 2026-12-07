@@ -15,16 +15,22 @@ if [[ -z "$ADDR" ]]; then
 fi
 echo "Gateway address: $ADDR"
 
-# A new NLB takes a few minutes before its DNS name resolves and targets are healthy
+code() { curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$@"; }
+
+# A new NLB takes a few minutes before its DNS name resolves and targets are healthy.
+# Any HTTP status means the NLB and Envoy answered; 000 means nothing answered yet.
 for _ in $(seq 1 30); do
-  curl -s -o /dev/null --max-time 3 "http://$ADDR/" && break
+  [[ "$(code "http://$ADDR/")" != "000" ]] && break
   echo "  waiting for the load balancer to answer..."; sleep 10
 done
 
-code() { curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$@"; }
-
 echo
-echo "Single request:            $(curl -s --max-time 5 "http://$ADDR/")"
+SINGLE="$(curl -s --max-time 5 -w ' (HTTP %{http_code})' "http://$ADDR/")"
+echo "Single request:            $SINGLE"
+if [[ "$SINGLE" == *"(HTTP 404)"* ]]; then
+  echo "  404 with an empty body is Envoy itself: the Gateway works but no HTTPRoute matches."
+  echo "  Check: kubectl -n web get httproute; and the listener's attachedRoutes on the Gateway."
+fi
 echo
 echo "Split over $N requests (no header):"
 for _ in $(seq 1 "$N"); do curl -s --max-time 5 "http://$ADDR/"; echo; done \
