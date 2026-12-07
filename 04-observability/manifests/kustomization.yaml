@@ -12,7 +12,7 @@ resources:
   - policies.yaml
 replicas:
   - name: api
-    count: 6
+    count: 2
 configMapGenerator:
   - name: loadgen-config
     namespace: signals
