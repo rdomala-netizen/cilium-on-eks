@@ -1,0 +1,25 @@
+# Creates the Secret newrelic-license (key: licenseKey) in the newrelic namespace from the
+# Secrets Manager secret cilium-lab/newrelic-license (a plain string: the license key).
+# nri-bundle reads it through global.customSecretName / customSecretLicenseKey.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: newrelic
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: newrelic-license
+  namespace: newrelic
+spec:
+  refreshInterval: 1h                    # picks up a rotated key within the hour
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: aws-secrets-manager
+  target:
+    name: newrelic-license
+    creationPolicy: Owner                # the Secret is deleted if the ExternalSecret is
+  data:
+    - secretKey: licenseKey
+      remoteRef:
+        key: cilium-lab/newrelic-license

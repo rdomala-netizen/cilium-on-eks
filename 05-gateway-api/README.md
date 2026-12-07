@@ -14,6 +14,7 @@ This chapter builds that up **one Git commit at a time**, then sends gateway tra
 | Gateway `web` | `web` | Becomes the `cilium-gateway-web` LoadBalancer Service, and an internet-facing NLB |
 | HTTPRoute `web` | `web` | Basic, then canary, then header routing |
 | HTTPRoute `shop-api` + policy | `shop` | Chapter 3's backend at `/shop`, behind its L7 rules |
+| External Secrets Operator, nri-bundle | `external-secrets`, `newrelic` | Golden signals in New Relic, license key from AWS Secrets Manager |
 
 ## Prerequisites
 
@@ -25,15 +26,19 @@ This chapter builds that up **one Git commit at a time**, then sends gateway tra
 ### Step 0: turn on Gateway API
 
 1. Commit `gitops/apps/gateway-api-crds.yaml`, `gitops/apps/gateway-demo.yaml` and this folder (with only `app.yaml` enabled). Argo CD takes over the CRDs and deploys the echo apps.
-2. On a branch, add to `00-cluster/cilium-values.yaml`:
+2. `00-cluster/cilium-values.yaml` has:
    ```yaml
    gatewayAPI:
      enabled: true
    ```
-   Run `02-cilium-gitops/check-cilium-values.sh`, open a PR and merge. The Cilium agents and operator roll out.
+   If you're adding it yourself, do it on a branch, run `02-cilium-gitops/check-cilium-values.sh`, open a PR and merge. The Cilium agents and operator roll out.
 3. Check: `kubectl get gatewayclass` shows `cilium` with `ACCEPTED True`.
 
 **Order matters:** Cilium only enables Gateway API if the CRDs exist when the operator starts. If the GatewayClass never appears, restart the operator: `kubectl -n kube-system rollout restart deploy/cilium-operator`.
+
+### Step 0b: New Relic
+
+Set up the license key in AWS Secrets Manager and bring up ESO and nri-bundle: see [`newrelic/README.md`](newrelic/README.md). Do this before step 1, so New Relic records the Gateway from its first request.
 
 ### Steps 1–4
 
@@ -83,4 +88,4 @@ hubble observe --server localhost:4245 -n shop --from-label reserved:ingress --l
 
 ## Cost
 
-The NLB costs roughly USD 0.03/hour plus traffic, on top of the cluster. `00-cluster/down.sh` deletes LoadBalancer Services before deleting the cluster, so the NLB is removed too.
+The NLB costs roughly USD 0.03/hour plus traffic, on top of the cluster (the AWS Free plan's load balancer hours cover ALB and CLB, not NLB). `00-cluster/down.sh` deletes Gateways and LoadBalancer Services before deleting the cluster, so the NLB is removed too. The Secrets Manager secret is about USD 0.40 a month; New Relic's free tier covers this lab.

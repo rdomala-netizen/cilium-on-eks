@@ -1,0 +1,58 @@
+# Chapter 5: New Relic Kubernetes integration (nri-bundle), sending to a New Relic account.
+# The license key is read from the newrelic-license Secret, which ESO creates from
+# AWS Secrets Manager (gitops/apps/newrelic-license.yaml). It is never in Git.
+#
+# What runs:
+#   newrelic-infrastructure    node, pod and container metrics (saturation: CPU, memory)
+#   kube-state-metrics         Kubernetes object state, needed by newrelic-infrastructure
+#   nri-kube-events            Kubernetes events (Karpenter scaling, rollouts, failures)
+#   newrelic-prometheus-agent  Prometheus in agent mode: scrapes targets annotated
+#                              newrelic.io/scrape: "true" (the hubble-metrics Service) and
+#                              remote-writes them to New Relic: traffic, errors, latency
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: newrelic
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"     # after ESO and the license Secret
+spec:
+  project: default
+  source:
+    repoURL: https://helm-charts.newrelic.com
+    chart: nri-bundle
+    targetRevision: "9.0.1"
+    helm:
+      releaseName: newrelic-bundle
+      valuesObject:
+        global:
+          cluster: cilium-lab              # the cluster name you'll see in New Relic
+          customSecretName: newrelic-license
+          customSecretLicenseKey: licenseKey
+          # Send fewer metrics: the free tier allows 100 GB of data a month
+          lowDataMode: true
+        newrelic-infrastructure:
+          enabled: true
+        kube-state-metrics:
+          enabled: true
+        nri-kube-events:
+          enabled: true
+        newrelic-prometheus-agent:
+          enabled: true
+        # Not needed in this lab
+        nri-metadata-injection:
+          enabled: false                   # injects APM metadata into app pods via a webhook
+        newrelic-logging:
+          enabled: false
+        nri-prometheus:
+          enabled: false                   # older scraper, replaced by newrelic-prometheus-agent
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: newrelic
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
