@@ -41,10 +41,12 @@ done
 echo "AWS identity: $(aws sts get-caller-identity --query Arn --output text)"
 echo "CNI mode:     $CNI"
 
+# Re-running after a failure resumes: every step below skips what already exists.
+EXISTS=false
 if eksctl get cluster --name "$CLUSTER_NAME" --region "$AWS_REGION" >/dev/null 2>&1; then
-  echo "Cluster $CLUSTER_NAME already exists in $AWS_REGION. Updating kubeconfig only."
+  echo "Cluster $CLUSTER_NAME already exists in $AWS_REGION: resuming the remaining steps."
   eksctl utils write-kubeconfig --cluster "$CLUSTER_NAME" --region "$AWS_REGION"
-  exit 0
+  EXISTS=true
 fi
 
 # ---- Default VPC and one public subnet per AZ (max 3) ----
@@ -161,15 +163,21 @@ cat "$CFG"
 echo "----------------------------------------"
 
 if [[ "$CNI" == "aws" ]]; then
-  echo "Creating cluster $CLUSTER_NAME (about 15-20 minutes)..."
-  eksctl create cluster -f "$CFG"
+  if [[ "$EXISTS" == "false" ]]; then
+    echo "Creating cluster $CLUSTER_NAME (about 15-20 minutes)..."
+    eksctl create cluster -f "$CFG"
+  fi
 else
   # 1. Control plane only. eksctl refuses node groups in the same config when the
   #    VPC CNI is disabled, so create from a copy with the managedNodeGroups section removed.
   CP_CFG="$DIR/cluster-control-plane.yaml"
   sed '/^managedNodeGroups:/,$d' "$CFG" > "$CP_CFG"
-  echo "Step 1/4: creating control plane from $CP_CFG (about 10-15 minutes)..."
-  eksctl create cluster -f "$CP_CFG"
+  if [[ "$EXISTS" == "false" ]]; then
+    echo "Step 1/4: creating control plane from $CP_CFG (about 10-15 minutes)..."
+    eksctl create cluster -f "$CP_CFG"
+  else
+    echo "Step 1/4: control plane already exists, skipping."
+  fi
 
   # 2. Cilium, pointed straight at the API server (there is no kube-proxy to reach it via the Service IP)
   API_HOST="$(aws eks describe-cluster --name "$CLUSTER_NAME" --region "$AWS_REGION" \
@@ -190,7 +198,15 @@ else
     -f "$DIR/cilium-values.yaml" \
     --set k8sServiceHost="$API_HOST" \
     --set k8sServicePort=443 \
-    --set ipv4NativeRoutingCIDR="$VPC_CIDR"
+    --set ipv4NativeRoutingCIDR="$VPC_CIDR" \
+    --set prometheus.serviceMonitor.enabled=false \
+    --set operator.prometheus.serviceMonitor.enabled=false \
+    --set hubble.metrics.serviceMonitor.enabled=false \
+    --set dashboards.enabled=false \
+    --set hubble.metrics.dashboards.enabled=false
+  # The ServiceMonitors and dashboards above need the Prometheus Operator CRDs and the
+  # monitoring namespace, which only exist once Argo CD installs kube-prometheus-stack.
+  # Argo CD's cilium app turns them back on from cilium-values.yaml (it retries until then).
 
   # 3. Nodes join; Cilium makes them Ready and removes the agent-not-ready taint
   echo "Step 3/4: creating the Bottlerocket node group..."
@@ -199,8 +215,21 @@ else
 
   # 4. CoreDNS now that pods can get IPs
   echo "Step 4/4: adding CoreDNS..."
-  eksctl create addon --cluster "$CLUSTER_NAME" --region "$AWS_REGION" --name coredns
-  kubectl -n kube-system rollout status deploy/coredns --timeout=5m || true
+  if ! aws eks describe-addon --cluster-name "$CLUSTER_NAME" --region "$AWS_REGION" --addon-name coredns >/dev/null 2>&1; then
+    eksctl create addon --cluster "$CLUSTER_NAME" --region "$AWS_REGION" --name coredns
+  fi
+  # The addon is created asynchronously, and reports DEGRADED until its pods run (the
+  # node may still be waiting for Cilium). Wait for the Deployment to appear and roll out,
+  # then for EKS to report ACTIVE. (aws eks wait addon-active gives up on DEGRADED.)
+  for _ in $(seq 1 30); do kubectl -n kube-system get deploy coredns >/dev/null 2>&1 && break; sleep 10; done
+  kubectl -n kube-system rollout status deploy/coredns --timeout=10m || true
+  for _ in $(seq 1 30); do
+    ADDON_STATUS=$(aws eks describe-addon --cluster-name "$CLUSTER_NAME" --region "$AWS_REGION" \
+      --addon-name coredns --query addon.status --output text)
+    [[ "$ADDON_STATUS" == "ACTIVE" ]] && break
+    sleep 10
+  done
+  echo "CoreDNS addon: $ADDON_STATUS"
 
   # 5. Karpenter's AWS side (IAM, interruption queue, Pod Identity, discovery tags).
   #    Karpenter itself, the EC2NodeClass and the NodePool are installed by Argo CD.

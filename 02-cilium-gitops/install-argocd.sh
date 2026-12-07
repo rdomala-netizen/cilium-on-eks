@@ -95,6 +95,13 @@ spec:
     syncOptions:
       - ServerSideApply=true
       - RespectIgnoreDifferences=true
+      - SkipDryRunOnMissingResource=true   # ServiceMonitors wait for the CRDs from the monitoring app
+    retry:                                 # keep trying until kube-prometheus-stack is installed
+      limit: 10
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m
   ignoreDifferences:                   # certs Cilium generates itself
     - kind: Secret
       name: cilium-ca

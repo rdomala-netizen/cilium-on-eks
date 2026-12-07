@@ -18,8 +18,8 @@ configMapGenerator:
     namespace: signals
     literals:
       - TARGET=http://web:8080
-      - RATE=12
-      - ERROR_PCT=20
+      - RATE=4
+      - ERROR_PCT=0
       - SLOW_PCT=0
       - SLOW_SECONDS=2
       - POST_PCT=10
