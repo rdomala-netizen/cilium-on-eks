@@ -43,7 +43,7 @@ hubble:
       - flow
       # HTTP golden signals (requests, response codes, latency), labelled by workload.
       # Only traffic that goes through Envoy (an L7 policy) produces these.
-      - "httpV2:labelsContext=source_namespace,source_workload,source_app,destination_namespace,destination_workload,destination_app,traffic_direction;sourceContext=workload-name|reserved-identity;destinationContext=workload-name|reserved-identity"
+      - "httpV2:labelsContext=source_namespace,source_workload,source_app,destination_namespace,destination_workload,destination_app,destination_pod,traffic_direction;sourceContext=workload-name|reserved-identity;destinationContext=workload-name|reserved-identity"
     dashboards:
       enabled: true
       namespace: monitoring
