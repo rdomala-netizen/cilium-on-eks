@@ -53,7 +53,7 @@ spec:
       containers:
         - name: echo
           image: hashicorp/http-echo:1.0
-          args: ["-text=echo-v2", "-listen=:8080"]
+          args: ["-text=echo-v2", "-listen=:8080", "-status-code=500"]
           ports:
             - containerPort: 8080
           resources:

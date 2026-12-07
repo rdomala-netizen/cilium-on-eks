@@ -15,7 +15,12 @@ if [[ -z "$ADDR" ]]; then
 fi
 echo "Gateway address: $ADDR"
 
-code() { curl -s -o /dev/null -w '%{http_code}' --max-time 5 "$@"; }
+code() { curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$@"; }
+# One request -> one line: "<body> (HTTP <status>)", so the split also counts status codes
+one() {
+  local r; r="$(curl -s --max-time 10 -w '\n%{http_code}' "$@")"
+  printf '%s (HTTP %s)\n' "$(printf '%s' "${r%$'\n'*}" | tr -d '\n')" "${r##*$'\n'}"
+}
 
 # A new NLB takes a few minutes before its DNS name resolves and targets are healthy.
 # Any HTTP status means the NLB and Envoy answered; 000 means nothing answered yet.
@@ -25,7 +30,7 @@ for _ in $(seq 1 30); do
 done
 
 echo
-RESP="$(curl -s --max-time 5 -w '\n%{http_code}' "http://$ADDR/")"
+RESP="$(curl -s --max-time 10 -w '\n%{http_code}' "http://$ADDR/")"
 SINGLE_CODE="${RESP##*$'\n'}"
 SINGLE_BODY="$(printf '%s' "${RESP%$'\n'*}" | tr -d '\n')"
 echo "Single request:            ${SINGLE_BODY:-<empty body>} (HTTP $SINGLE_CODE)"
@@ -35,12 +40,10 @@ if [[ "$SINGLE_CODE" == "404" ]]; then
 fi
 echo
 echo "Split over $N requests (no header):"
-for _ in $(seq 1 "$N"); do curl -s --max-time 5 "http://$ADDR/"; echo; done \
-  | grep -v '^$' | sort | uniq -c | sed 's/^/  /'
+for _ in $(seq 1 "$N"); do one "http://$ADDR/"; done | sort | uniq -c | sed 's/^/  /'
 echo
 echo "20 requests with x-canary: true:"
-for _ in $(seq 1 20); do curl -s --max-time 5 -H 'x-canary: true' "http://$ADDR/"; echo; done \
-  | grep -v '^$' | sort | uniq -c | sed 's/^/  /'
+for _ in $(seq 1 20); do one -H 'x-canary: true' "http://$ADDR/"; done | sort | uniq -c | sed 's/^/  /'
 echo
 echo "Chapter 3 backend through the Gateway:"
 printf '  %-28s %s\n' "GET  /shop/get"         "$(code "http://$ADDR/shop/get")"
