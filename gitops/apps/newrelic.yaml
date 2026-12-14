@@ -17,7 +17,7 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "1"     # after ESO and the license Secret
 spec:
-  project: default
+  project: cilium-on-eks
   source:
     repoURL: https://helm-charts.newrelic.com
     chart: nri-bundle

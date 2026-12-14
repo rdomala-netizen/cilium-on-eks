@@ -1,0 +1,68 @@
+# Argo CD projects for this lab.
+#
+# cilium-on-eks: every Application in this repo uses it. It limits
+#   - where manifests and charts may come from (this repo and the chart repos below),
+#   - which namespaces they may deploy into,
+#   - which cluster-wide kinds they may create.
+# A new Application that points at another repo or namespace is refused by Argo CD
+# until it is added here, in a reviewed pull request.
+#
+# default: Argo CD's built-in project allows everything. It is emptied so nothing can
+#   use it by accident.
+#
+# Applied by 02-cilium-gitops/install-argocd.sh before any Application. After that the
+# root app keeps it in sync from Git, like everything else in gitops/apps/.
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: cilium-on-eks
+  namespace: argocd
+spec:
+  description: Cilium on EKS lab (rdomala-netizen/cilium-on-eks)
+  sourceRepos:
+    - https://github.com/rdomala-netizen/cilium-on-eks.git
+    - https://helm.cilium.io                                  # cilium (02-cilium-gitops/install-argocd.sh)
+    - https://charts.external-secrets.io                     # external-secrets
+    - https://prometheus-community.github.io/helm-charts     # kube-prometheus-stack
+    - https://helm-charts.newrelic.com                       # nri-bundle
+    - public.ecr.aws/karpenter                               # karpenter (OCI)
+    - https://github.com/kubernetes-sigs/gateway-api.git     # Gateway API CRDs
+  destinations:
+    # in-cluster only; one entry per namespace the apps deploy into
+    - { server: https://kubernetes.default.svc, namespace: argocd }
+    - { server: https://kubernetes.default.svc, namespace: kube-system }       # cilium, karpenter, envoy-gate
+    - { server: https://kubernetes.default.svc, namespace: external-secrets }
+    - { server: https://kubernetes.default.svc, namespace: monitoring }
+    - { server: https://kubernetes.default.svc, namespace: newrelic }
+    - { server: https://kubernetes.default.svc, namespace: shop }               # chapters 3 and 5
+    - { server: https://kubernetes.default.svc, namespace: other }              # chapter 3
+    - { server: https://kubernetes.default.svc, namespace: signals }            # chapter 4
+    - { server: https://kubernetes.default.svc, namespace: web }                # chapter 5
+  # Cluster-wide kinds the charts and manifests create. Anything else cluster-wide is refused.
+  clusterResourceWhitelist:
+    - { group: "", kind: Namespace }
+    - { group: apiextensions.k8s.io, kind: CustomResourceDefinition }
+    - { group: rbac.authorization.k8s.io, kind: ClusterRole }
+    - { group: rbac.authorization.k8s.io, kind: ClusterRoleBinding }
+    - { group: admissionregistration.k8s.io, kind: ValidatingWebhookConfiguration }
+    - { group: admissionregistration.k8s.io, kind: MutatingWebhookConfiguration }
+    - { group: admissionregistration.k8s.io, kind: ValidatingAdmissionPolicy }         # Gateway API CRD bundle
+    - { group: admissionregistration.k8s.io, kind: ValidatingAdmissionPolicyBinding }
+    - { group: scheduling.k8s.io, kind: PriorityClass }
+    - { group: karpenter.sh, kind: NodePool }
+    - { group: karpenter.k8s.aws, kind: EC2NodeClass }
+    - { group: external-secrets.io, kind: ClusterSecretStore }
+    - { group: gateway.networking.k8s.io, kind: GatewayClass }
+    - { group: cilium.io, kind: "*" }                                                  # cluster-wide Cilium objects
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: default
+  namespace: argocd
+spec:
+  sourceRepos: []
+  destinations: []
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist: []

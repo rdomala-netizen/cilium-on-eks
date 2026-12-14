@@ -9,7 +9,7 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "-1"   # CRDs before anything that uses them
 spec:
-  project: default
+  project: cilium-on-eks
   source:
     repoURL: https://github.com/kubernetes-sigs/gateway-api.git
     targetRevision: v1.6.3

@@ -56,7 +56,10 @@ helm upgrade --install argocd argo/argo-cd $VERSION_FLAG \
   -f "$DIR/argocd-values.yaml" \
   --wait --timeout 10m
 
-# ---- 2. Cilium Application (cluster-specific values injected here, the rest from Git) ----
+# ---- 2. Argo CD project: limits what the Applications below may deploy, and from where ----
+kubectl apply -f "$ROOT/gitops/apps/project.yaml"
+
+# ---- 2b. Cilium Application (cluster-specific values injected here, the rest from Git) ----
 echo
 echo "Step 2/3: creating the cilium Application..."
 cat > "$GEN/cilium-app.yaml" <<EOF
@@ -66,7 +69,7 @@ metadata:
   name: cilium
   namespace: argocd
 spec:
-  project: default
+  project: cilium-on-eks
   destination:
     server: https://kubernetes.default.svc
     namespace: kube-system

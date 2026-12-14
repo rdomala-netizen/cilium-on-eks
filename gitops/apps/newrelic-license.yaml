@@ -6,7 +6,7 @@ metadata:
   name: newrelic-license
   namespace: argocd
 spec:
-  project: default
+  project: cilium-on-eks
   source:
     repoURL: https://github.com/rdomala-netizen/cilium-on-eks.git
     targetRevision: main

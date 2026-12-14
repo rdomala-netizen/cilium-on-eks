@@ -10,7 +10,7 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "-1"    # CRDs and controller before the NodePool
 spec:
-  project: default
+  project: cilium-on-eks
   source:
     repoURL: public.ecr.aws/karpenter     # matched by the repository Secret in karpenter-oci-repo.yaml
     chart: karpenter
